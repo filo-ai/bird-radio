@@ -3,18 +3,11 @@
 // (xeno-canto's own audio files can't be read directly from another website).
 module.exports = async (req, res) => {
   const id = String((req.query && req.query.id) || "");
-  const ml = String((req.query && req.query.ml) || "");
-  if (!ml && !/^\d{1,9}$/.test(id)) {
+  if (!/^\d{1,9}$/.test(id)) {
     res.status(400).json({ error: "bad id" });
     return;
   }
-  if (ml && !/^\d{1,12}$/.test(ml)) {
-    res.status(400).json({ error: "bad ml id" });
-    return;
-  }
-  const url = ml
-    ? "https://cdn.download.ams.birds.cornell.edu/api/v2/asset/" + ml + "/mp3"
-    : "https://xeno-canto.org/" + id + "/download";
+  const url = "https://xeno-canto.org/" + id + "/download";
   let r;
   try {
     r = await fetch(url, {

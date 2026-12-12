@@ -172,7 +172,7 @@ function levelGain(buf){
 }
 function fetchBuf(t){
   if(cache[t.id]) return cache[t.id];
-  var p=fetch(t.ml?"/api/audio?ml="+t.ml:"/api/audio?id="+t.id)
+  var p=fetch(t.file&&t.ml?t.file:"/api/audio?id="+t.id)
     .then(function(r){if(!r.ok) throw new Error("status "+r.status);return r.arrayBuffer()})
     .then(function(ab){return new Promise(function(ok,no){ctx.decodeAudioData(ab,ok,no)})})
     .then(function(buf){return {buf:buf,gain:levelGain(buf)}});
@@ -228,25 +228,72 @@ function toTrack(x){
     loc:[x.loc,x.cnt].filter(Boolean).join(", ")||"Location not given",
     rec:x.rec||"unknown",lic:licName(x.lic)};
 }
-/* Curated Macaulay Library recordings (Cornell Lab of Ornithology), played through /api/audio?ml=. Mount Rainier area, Pierce County WA. */
-var curated={1:[
-["Dark-eyed Junco","JJ Shaeffer","Columbia Avenue, Pierce, Washington","622961079"],
-["Pacific Wren","Kriss Replogle","Mount Rainier NP, Glacier Basin Trail","425727031"],
-["Swainson's Thrush","Buster Morales","Harbor Hill sanctuary, Pierce, Washington","587314821"],
-["Hermit Thrush","Sandy Pringle","Pierce, Washington","653936849"],
-["Varied Thrush","Lisa Schibley","Mount Rainier NP, Paradise","639048638"],
-["Townsend's Warbler","Charles A. Sutherland","Mount Rainier NP, Grand Park","10029"],
-["Steller's Jay","Scott Kramer","Falling Water Green Space, Pierce, Washington","636384659"],
-["Canada Jay","Owen Dreessen","Mount Rainier NP, Paradise","648865347"],
-["Clark's Nutcracker","David Lichter","Mount Rainier NP, Frozen Lake","609621354"],
-["Sooty Grouse","Alice Z.","Mount Rainier NP, Panorama Point","643663290"],
-["Gray-crowned Rosy-Finch","Michael O'Brien","Mount Rainier NP, Paradise","472945261"],
-["Pileated Woodpecker","Glenn Johnson","Farallone 300 Block, Pierce, Washington","489167051"],
-["Hairy Woodpecker","Sandy Pringle","Kopachuck State Park, Pierce, Washington","652047910"],
-["Northern Flicker","Steve Myers","Dupont-Sequalitchew Creek Trail, Pierce, Washington","663653640"]
-]};
+/* Curated Macaulay Library recordings (Cornell Lab of Ornithology), trimmed and hosted with this site in /audio. Each entry: species, recordist, place, ML number. */
+var curated={
+ 0:[
+["Willow Ptarmigan", "Alice Z.", "Denali NP, Savage River Bridge", "641988672"]
+],
+ 1:[
+["Dark-eyed Junco", "JJ Shaeffer", "Columbia Avenue, Pierce, Washington", "622961079"],
+["Pacific Wren", "Kriss Replogle", "Mount Rainier NP, Glacier Basin Trail", "425727031"],
+["Swainson's Thrush", "Buster Morales", "Harbor Hill sanctuary, Pierce, Washington", "587314821"],
+["Hermit Thrush", "Sandy Pringle", "Pierce, Washington", "653936849"],
+["Varied Thrush", "Lisa Schibley", "Mount Rainier NP, Paradise", "639048638"],
+["Townsend's Warbler", "Charles A. Sutherland", "Mount Rainier NP, Grand Park", "10029"],
+["Steller's Jay", "Scott Kramer", "Falling Water Green Space, Pierce, Washington", "636384659"],
+["Canada Jay", "Owen Dreessen", "Mount Rainier NP, Paradise", "648865347"],
+["Clark's Nutcracker", "David Lichter", "Mount Rainier NP, Frozen Lake", "609621354"],
+["Sooty Grouse", "Alice Z.", "Mount Rainier NP, Panorama Point", "643663290"],
+["Gray-crowned Rosy-Finch", "Michael O'Brien", "Mount Rainier NP, Paradise", "472945261"],
+["Pileated Woodpecker", "Glenn Johnson", "Farallone 300 Block, Pierce, Washington", "489167051"],
+["Hairy Woodpecker", "Sandy Pringle", "Kopachuck State Park, Pierce, Washington", "652047910"],
+["Northern Flicker", "Steve Myers", "Dupont-Sequalitchew Creek Trail, Pierce, Washington", "663653640"],
+["American Robin", "Steve Knapp", "Flett Creek Wetlands, Pierce, Washington", "652761415"],
+["Song Sparrow", "Anonymous", "DeCoursey Park, Pierce, Washington", "644448454"],
+["Golden-crowned Kinglet", "Rick Machin", "Adam Tallman Park, Pierce, Washington", "641669292"],
+["Chestnut-backed Chickadee", "Linnaea Wright", "Mount Rainier NP, Owyhigh Lakes Trail", "609480773"],
+["Brown Creeper", "Rick Machin", "Harbor Hill sanctuary, Pierce, Washington", "639433730"],
+["Wilson's Warbler", "Buster Morales", "Harbor Hill sanctuary, Pierce, Washington", "590738991"],
+["Orange-crowned Warbler", "Marcus Roening", "JBLM Muck Creek, Pierce, Washington", "569953941"],
+["Western Flycatcher", "Glen Chapman", "Point Defiance Park, Pierce, Washington", "664130741"],
+["Olive-sided Flycatcher", "Glen Chapman", "Point Defiance Park, Pierce, Washington", "664130711"],
+["Pine Siskin", "Scott Ramos", "Mount Rainier NP, Lake Tipsoo", "641084649"],
+["Evening Grosbeak", "Sandy Pringle", "Mount Rainier NP, Paradise", "649486376"],
+["Common Raven", "Stephen Chase", "Silver Springs Campground, Pierce, Washington", "619945975"],
+["Barred Owl", "Steve Knapp", "Puget Creek Natural Area, Pierce, Washington", "619053646"],
+["Western Tanager", "Scott Ramos", "Noble Knob, Pierce, Washington", "351975981"],
+["Black-headed Grosbeak", "Buster Morales", "Harbor Hill sanctuary, Pierce, Washington", "587329491"],
+["Hermit Warbler", "Steve Knapp", "East Gate Road, Spanaway, Washington", "658201475"],
+["Ruffed Grouse", "Scott Saunders", "Chambers Lake, Pierce, Washington", "162806721"],
+["Spotted Towhee", "Charlie Wright", "Clearcut west of Wauna, Pierce, Washington", "145736911"]
+],
+ 2:[
+["Acorn Woodpecker", "Randy Morgan", "Valley Loop Trail, Mariposa, California", "627968050"]
+],
+ 3:[
+["Townsend's Solitaire", "Daniel Casey", "Somers, Flathead, Montana", "666433746"]
+],
+ 4:[
+["Canyon Wren", "Kirk Miller", "Walnut Canyon NM, Coconino, Arizona", "638404699"]
+],
+ 5:[
+["Sandhill Crane", "Jack Yanko", "Blacktail Deer Creek Area, Park, Wyoming", "650462827"]
+],
+ 6:[
+["American Dipper", "Trenton Voytko", "Prospect Ponds, Larimer, Colorado", "518730661"]
+],
+ 7:[
+["Wood Thrush", "Mark Greene", "Sevierville, Sevier, Tennessee", "466833761"]
+],
+ 8:[
+["Limpkin", "Bob McGuire", "Everglades NP, Anhinga Trail", "229121"]
+],
+ 9:[
+["Common Loon", "Luke Pearson", "Hancock, Maine", "184065191"]
+]
+};
 function mlTracks(i){
-  return (curated[i]||[]).map(function(c){return {kind:"real",id:"ML"+c[3],ml:c[3],name:c[0],rec:c[1],loc:c[2],lic:"Macaulay Library"}});
+  return (curated[i]||[]).map(function(c){return {kind:"real",id:"ML"+c[3],ml:c[3],file:"/audio/ML"+c[3]+".mp3",name:c[0],rec:c[1],loc:c[2],lic:"Macaulay Library"}});
 }
 function shuffle(a){var i,j,t;for(i=a.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));t=a[i];a[i]=a[j];a[j]=t}return a}
 function load(i){
