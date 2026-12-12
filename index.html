@@ -179,12 +179,21 @@ function fetchBuf(t){
   p.catch(function(){delete cache[t.id]});
   return p;
 }
-function stopAll(){
+var FADE=1.2,fadeG=null;
+/* soft=true: the current recording fades out over FADE seconds while the next one fades in (a crossfade) */
+function stopAll(soft){
   token++; clearTimeout(advTimer); advTimer=null;
-  if(src){src.onended=null;try{src.stop()}catch(e){}try{src.disconnect()}catch(e){}src=null}
+  if(src){
+    var s=src,fg=fadeG; s.onended=null; src=null; fadeG=null;
+    var kill=function(){try{s.stop()}catch(e){}try{s.disconnect()}catch(e){}};
+    if(soft&&fg&&ctx){
+      var n=ctx.currentTime; fg.gain.cancelScheduledValues(n); fg.gain.setValueAtTime(fg.gain.value,n); fg.gain.linearRampToValueAtTime(0,n+FADE);
+      setTimeout(kill,FADE*1000+150);
+    } else kill();
+  }
 }
 function startTrack(){
-  stopAll();
+  stopAll(true);
   if(!playing||!cur||cur.kind!=="real") return;
   try{if(!ctx) init(); ctx.resume()}catch(e){$("credit").textContent="Audio is not available in this browser";playing=false;setPlayIcon();return}
   var my=token,t=cur,list0=list(),nxt=list0[(tIdx+1)%list0.length];
@@ -192,10 +201,14 @@ function startTrack(){
   fetchBuf(t).then(function(o){
     if(my!==token||!playing) return;
     failStreak=0;
-    var s=ctx.createBufferSource(),g=ctx.createGain();
-    s.buffer=o.buf; g.gain.value=o.gain; s.connect(g); g.connect(comp);
+    var s=ctx.createBufferSource(),g=ctx.createGain(),fg=ctx.createGain(),dur=o.buf.duration,fi=Math.min(FADE,dur/3),n=ctx.currentTime;
+    s.buffer=o.buf; g.gain.value=o.gain; s.connect(g); g.connect(fg); fg.connect(comp);
+    fg.gain.setValueAtTime(0,n); fg.gain.linearRampToValueAtTime(1,n+fi);
+    if(dur>FADE*4){fg.gain.setValueAtTime(1,n+dur-FADE); fg.gain.linearRampToValueAtTime(0,n+dur)}
     s.onended=function(){if(my===token&&playing) move(1)};
-    src=s; s.start();
+    src=s; fadeG=fg; s.start();
+    /* start the next recording while this one is fading out, so they overlap */
+    if(dur>FADE*4) advTimer=setTimeout(function(){if(my===token&&playing) move(1)},(dur-FADE)*1000);
     renderCredit(t,"");
     if(nxt&&nxt!==t) fetchBuf(nxt).catch(function(){});
   }).catch(function(){
@@ -271,7 +284,46 @@ var curated={
  2:[
 ["Acorn Woodpecker", "Randy Morgan", "Valley Loop Trail, Mariposa, California", "627968050"],
 ["Mountain Chickadee", "Jason Chou", "Mariposa, California", "574626361"],
-["White-headed Woodpecker", "Zihan Wei", "Mariposa, California", "436912451"]
+["White-headed Woodpecker", "Zihan Wei", "Mariposa, California", "436912451"],
+["Lincoln's Sparrow", "James (Jim) Holmes", "Yosemite NP, California", "343875421"],
+["Chipping Sparrow", "James (Jim) Holmes", "Yosemite NP, California", "344479261"],
+["Cassin's Finch", "James (Jim) Holmes", "Yosemite NP, California", "344181951"],
+["Olive-sided Flycatcher", "James (Jim) Holmes", "Yosemite NP, California", "344951291"],
+["Wilson's Warbler", "Brady Schwab", "Yosemite NP, California", "626039651"],
+["Nashville Warbler", "Raphaël Nussbaumer", "Yosemite NP, California", "579702781"],
+["Golden-crowned Kinglet", "Malini Kaushik", "Yosemite NP, California", "243104531"],
+["Common Raven", "Ben Newhouse", "Yosemite NP, California", "661654095"],
+["Mountain Quail", "Finn Ward", "Yosemite NP, California", "649833055"],
+["Bell's Sparrow", "Matthew Cvetas", "Yosemite NP, California", "638070094"],
+["Black-headed Grosbeak", "Braden Meyer", "Yosemite NP, California", "620988382"],
+["Black-throated Gray Warbler", "Victor Chen", "Yosemite NP, California", "463376161"],
+["Cassin's Vireo", "Kent Forward", "Yosemite NP, California", "343559511"],
+["Clark's Nutcracker", "Tim Holland", "Yosemite NP, California", "106525051"],
+["Brown Creeper", "James (Jim) Holmes", "Yosemite NP, California", "92051331"],
+["Hermit Warbler", "James (Jim) Holmes", "Yosemite NP, California", "344151661"],
+["Pacific Wren", "Jason Hedlund", "Yosemite NP, California", "636237626"],
+["Song Sparrow", "Ben Newhouse", "Yosemite NP, California", "661713356"],
+["Pileated Woodpecker", "Derek Heins", "Yosemite NP, California", "645161568"],
+["Ash-throated Flycatcher", "Matthew Cvetas", "Yosemite NP, California", "638070246"],
+["Orange-crowned Warbler", "Jason Hedlund", "Yosemite NP, California", "637373649"],
+["Steller's Jay", "Ben Ryder", "Yosemite NP, California", "636539161"],
+["Fox Sparrow", "Tristan Yoo", "Yosemite NP, California", "629159111"],
+["Great Gray Owl", "Ben Dudek", "Yosemite NP, California", "624245575"],
+["White-throated Swift", "Heather Rolph", "Yosemite NP, California", "618452964"],
+["Red-breasted Nuthatch", "Harry Colestock", "Yosemite NP, California", "609367240"],
+["Green-tailed Towhee", "James (Jim) Holmes", "Yosemite NP, California", "343875921"],
+["Anna's Hummingbird", "Raphaël Nussbaumer", "Yosemite NP, California", "579701681"],
+["Western Bluebird", "Steven Hunter", "Yosemite NP, California", "293007031"],
+["Band-tailed Pigeon", "Mietron Shahbodaghloo", "Yosemite NP, California", "636627612"],
+["Ruby-crowned Kinglet", "Haoning Gong", "Yosemite NP, California", "643020135"],
+["California Scrub-Jay", "Braden Meyer", "Yosemite NP, California", "620969293"],
+["Western Wood-Pewee", "Mike Baird", "Yosemite NP, California", "585349161"],
+["Lawrence's Goldfinch", "James (Jim) Holmes", "Yosemite NP, California", "344152461"],
+["Spotted Towhee", "Ben Newhouse", "Yosemite NP, California", "666826992"],
+["Sooty Grouse", "Josh Cooper", "Yosemite NP, California", "662146880"],
+["Western Tanager", "Dan Belcher", "Yosemite NP, California", "636355190"],
+["MacGillivray's Warbler", "Braden Meyer", "Yosemite NP, California", "621583529"],
+["Oak Titmouse", "Anna Belle Rankin", "Yosemite NP, California", "566706191"]
 ],
  3:[
 ["Townsend's Solitaire", "Daniel Casey", "Somers, Flathead, Montana", "666433746"],
@@ -318,7 +370,7 @@ function load(i){
   if(real[i]!==undefined) return Promise.resolve();
   return fetch("/api/recordings?query="+encodeURIComponent(queryFor(i)))
     .then(function(r){if(!r.ok) throw new Error("status "+r.status);return r.json()})
-    .then(function(d){real[i]=shuffle(mlTracks(i).concat((d.recordings||[]).map(toTrack).filter(Boolean)).slice(0,34))})
+    .then(function(d){real[i]=shuffle(mlTracks(i).concat((d.recordings||[]).map(toTrack).filter(Boolean)).slice(0,Math.max(34,mlTracks(i).length)))})
     .catch(function(){real[i]=shuffle(mlTracks(i))});
 }
 function list(){return real[rIdx]||[]}
@@ -355,7 +407,7 @@ function move(dir){
   var n=list().length; if(!n) return; tIdx=(tIdx+dir+n)%n; showTrack(); startTrack();
 }
 function setRegion(i){
-  rIdx=(i+regions.length)%regions.length; tIdx=0; stopAll(); renderDial();
+  rIdx=(i+regions.length)%regions.length; tIdx=0; stopAll(true); renderDial();
   var my=rIdx;
   $("artist").textContent="Tuning"; $("range").textContent=""; $("credit").textContent="";
   load(my).then(function(){if(rIdx===my){showTrack();startTrack()}});
