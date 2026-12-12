@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Bird Radio – recording downloads</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:720px;margin:32px auto;padding:0 16px;color:#222}
+button{font:inherit;padding:10px 16px;border-radius:8px;border:1px solid #444;background:#111;color:#fff;cursor:pointer}
+li{margin:4px 0}.ok{color:#0a7a2f}.bad{color:#b00020}code{background:#eee;padding:1px 4px;border-radius:4px}</style></head>
+<body>
+<h1>Recording downloads</h1>
+<p>Click <b>Download all</b> to save every recording as an MP3 named <code>Park_Species_Recordist_ML######.mp3</code>. Chrome may ask once to allow multiple downloads: choose Allow. Then upload the files to Claude.</p>
+<p><button id="go">Download all</button></p>
+<ol id="list"></ol>
+<script>
+var T=[
+/* park, species, recordist, ML */
+["Rainier","Dark-eyed Junco","JJ Shaeffer","622961079"],
+["Rainier","Pacific Wren","Kriss Replogle","425727031"],
+["Rainier","Swainson's Thrush","Buster Morales","587314821"],
+["Rainier","Hermit Thrush","Sandy Pringle","653936849"],
+["Rainier","Varied Thrush","Lisa Schibley","639048638"],
+["Rainier","Townsend's Warbler","Charles A. Sutherland","10029"],
+["Rainier","Steller's Jay","Scott Kramer","636384659"],
+["Rainier","Canada Jay","Owen Dreessen","648865347"],
+["Rainier","Clark's Nutcracker","David Lichter","609621354"],
+["Rainier","Sooty Grouse","Alice Z.","643663290"],
+["Rainier","Gray-crowned Rosy-Finch","Michael O'Brien","472945261"],
+["Rainier","Pileated Woodpecker","Glenn Johnson","489167051"],
+["Rainier","Hairy Woodpecker","Sandy Pringle","652047910"],
+["Rainier","Northern Flicker","Steve Myers","663653640"],
+["Rainier","American Robin","Steve Knapp","652761415"],
+["Rainier","Song Sparrow","Anonymous","644448454"],
+["Rainier","Golden-crowned Kinglet","Rick Machin","641669292"],
+["Rainier","Chestnut-backed Chickadee","Linnaea Wright","609480773"],
+["Rainier","Red-breasted Nuthatch","David Weber","645077049"],
+["Rainier","Brown Creeper","Rick Machin","639433730"],
+["Rainier","Wilson's Warbler","Buster Morales","590738991"],
+["Rainier","Orange-crowned Warbler","Marcus Roening","569953941"],
+["Rainier","Western Flycatcher","Glen Chapman","664130741"],
+["Rainier","Olive-sided Flycatcher","Glen Chapman","664130711"],
+["Rainier","Red Crossbill","Andrew Spencer","68287351"],
+["Rainier","Pine Siskin","Scott Ramos","641084649"],
+["Rainier","Evening Grosbeak","Sandy Pringle","649486376"],
+["Rainier","Common Raven","Stephen Chase","619945975"]
+/*MORE*/
+];
+var ol=document.getElementById("list"),lis=[];
+function name(t){return (t[0]+"_"+t[1]+"_"+t[2]+"_ML"+t[3]+".mp3").replace(/[^A-Za-z0-9._-]+/g,"-")}
+T.forEach(function(t){var li=document.createElement("li");li.textContent=t[0]+" – "+t[1]+" – "+t[2]+" (ML"+t[3]+") ";ol.appendChild(li);lis.push(li)});
+function one(i){
+  return fetch("/api/audio?ml="+T[i][3]).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.blob()}).then(function(b){
+    var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name(T[i]);document.body.appendChild(a);a.click();a.remove();
+    var s=document.createElement("span");s.className="ok";s.textContent="saved";lis[i].appendChild(s);
+  }).catch(function(e){var s=document.createElement("span");s.className="bad";s.textContent="failed ("+e.message+")";lis[i].appendChild(s)});
+}
+document.getElementById("go").onclick=function(){
+  this.disabled=true;var p=Promise.resolve();
+  T.forEach(function(_,i){p=p.then(function(){return one(i)}).then(function(){return new Promise(function(r){setTimeout(r,400)})})});
+};
+</script></body></html>
