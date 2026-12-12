@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bird Radio</title>
-<meta name="claude:search" content="A retro tabletop radio with an antenna and a green CRT-style screen that shows the bird species playing and the national park it belongs to, plus a live spectrogram. Turn the dial between ten US national parks (Acadia, Yellowstone, Mount Rainier, Denali and more), skip birds, pause, and scroll over the knob for volume. Calls are synthesized in the browser here. Also known as a nature sound tuner or birdsong radio.">
+<meta name="claude:search" content="A retro tabletop radio with an antenna and a green CRT-style screen that shows the bird species playing and the national park it belongs to, plus the recording's sonogram. Turn the dial between ten US national parks (Acadia, Yellowstone, Mount Rainier, Denali and more), skip birds, pause, and scroll over the knob for volume. Plays real field recordings from xeno-canto. Also known as a nature sound tuner or birdsong radio.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet">
@@ -126,7 +126,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       </div>
     </div>
   </main>
-  <p class="foot">Recordings come from xeno-canto.org and belong to their recordists; the credit line on the screen names the recordist and licence. If recordings can't load, the radio plays synthesized imitations instead.</p>
+  <p class="foot">Recordings come from xeno-canto.org and belong to their recordists; the credit line on the screen names the recordist and licence.</p>
   <audio id="aud" preload="auto"></audio>
 </div>
 
@@ -135,203 +135,35 @@ button{font:inherit;color:inherit;cursor:pointer}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var rnd=function(a,b){return a+Math.random()*(b-a)};
-var ctx=null,master=null,noiseGain=null,analyser=null,bus=null,playing=false,vol=0.7,timer=null,advTimer=null,cur=null,aud=$("aud"),failStreak=0;
+var playing=false,vol=0.7,advTimer=null,cur=null,aud=$("aud"),failStreak=0;
 
-/* ---------- synthesis ---------- */
-function tone(b,t,o){
-  var m=o.m==null?1:o.m,v=(o.vol==null?0.2:o.vol)*m,a=o.att==null?0.01:o.att,f1=o.f1||o.f0;
-  function voice(mult,gm,type){
-    var osc=ctx.createOscillator(); osc.type=type||o.type||"sine";
-    osc.frequency.setValueAtTime(o.f0*mult,t);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(30,f1*mult),t+o.dur);
-    var g=ctx.createGain();
-    g.gain.setValueAtTime(0.0001,t);
-    g.gain.linearRampToValueAtTime(Math.max(0.0002,v*gm),t+a);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+o.dur);
-    osc.connect(g); g.connect(b);
-    if(o.vib){
-      var l=ctx.createOscillator(); l.frequency.value=o.vibRate||30;
-      var lg=ctx.createGain(); lg.gain.value=o.vib*mult;
-      l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t+o.dur+0.05);
-    }
-    osc.start(t); osc.stop(t+o.dur+0.05);
-  }
-  voice(1,1);
-  if(o.h2) voice(2,o.h2,"sine");
-}
-var P={};
-P.robin=function(b,t,m){m=m||1;var n=3+Math.floor(rnd(0,4)),c=0,i,f0,d;
-  for(i=0;i<n;i++){f0=rnd(2100,3200);d=rnd(0.12,0.26);
-    tone(b,t+c,{f0:f0,f1:f0*rnd(0.72,1.35),dur:d,vol:0.16,vib:rnd(20,60),vibRate:rnd(25,45),h2:0.2,m:m});c+=d+rnd(0.05,0.14);}
-  return c;};
-P.eurorobin=function(b,t,m){m=m||1;var n=5+Math.floor(rnd(0,5)),c=0,i,f0,d;
-  for(i=0;i<n;i++){f0=rnd(3400,5400);d=rnd(0.07,0.15);
-    tone(b,t+c,{f0:f0,f1:f0*rnd(0.7,1.3),dur:d,vol:0.1,vib:rnd(20,80),vibRate:rnd(30,50),m:m});c+=d+rnd(0.03,0.09);}
-  return c;};
-P.chickadee=function(b,t,m){m=m||1;
-  if(Math.random()<0.55){
-    tone(b,t,{f0:3650,f1:3550,dur:0.36,vol:0.14,att:0.04,h2:0.12,m:m});
-    tone(b,t+0.46,{f0:3150,f1:3100,dur:0.5,vol:0.14,att:0.04,h2:0.12,m:m});return 1.0;}
-  var n=2+Math.floor(rnd(0,4)),c=0.1,i;
-  tone(b,t,{f0:4300,f1:3900,dur:0.07,vol:0.1,type:"triangle",m:m});
-  for(i=0;i<n;i++){tone(b,t+c,{f0:3300,f1:2700,dur:0.1,vol:0.12,type:"triangle",h2:0.25,m:m});c+=0.15;}
-  return c;};
-P.greattit=function(b,t,m){m=m||1;var n=4+Math.floor(rnd(0,3)),i,c=0;
-  for(i=0;i<n;i++){
-    tone(b,t+c,{f0:4300,f1:4000,dur:0.11,vol:0.13,att:0.015,h2:0.15,m:m});
-    tone(b,t+c+0.13,{f0:3300,f1:3150,dur:0.11,vol:0.13,att:0.015,h2:0.15,m:m});c+=0.3;}
-  return c;};
-P.cuckoo=function(b,t,m){m=m||1;var n=2+Math.floor(rnd(0,3)),i,c=0;
-  for(i=0;i<n;i++){
-    tone(b,t+c,{f0:690,f1:680,dur:0.2,vol:0.28,att:0.03,h2:0.12,m:m});
-    tone(b,t+c+0.26,{f0:560,f1:540,dur:0.34,vol:0.28,att:0.04,h2:0.12,m:m});c+=0.95;}
-  return c;};
-P.redcuckoo=function(b,t,m){m=m||1;var n=3+Math.floor(rnd(0,3)),i,c=0;
-  for(i=0;i<n;i++){
-    tone(b,t+c,{f0:1000,f1:1060,dur:0.22,vol:0.2,att:0.03,h2:0.1,m:m});
-    tone(b,t+c+0.26,{f0:1220,f1:1280,dur:0.22,vol:0.2,att:0.03,h2:0.1,m:m});
-    tone(b,t+c+0.52,{f0:1500,f1:1560,dur:0.3,vol:0.2,att:0.03,h2:0.1,m:m});c+=1.05;}
-  return c;};
-P.dove=function(b,t,m){m=m||1;var i;
-  tone(b,t,{f0:430,f1:540,dur:0.5,vol:0.3,att:0.12,h2:0.15,m:m});
-  for(i=0;i<3;i++) tone(b,t+0.75+i*0.6,{f0:470,f1:450,dur:0.45,vol:0.28,att:0.08,h2:0.15,m:m});
-  return 2.7;};
-P.laughingdove=function(b,t,m){m=m||1;var i,c=0,f;
-  for(i=0;i<7;i++){f=560+Math.sin(i/6*Math.PI)*90;
-    tone(b,t+c,{f0:f,f1:f*0.95,dur:0.16,vol:0.24,att:0.03,h2:0.2,m:m});c+=0.2;}
-  return c+0.3;};
-P.owl=function(b,t,m){m=m||1;var seq=[[0,0.26],[0.5,0.16],[0.78,0.55],[1.5,0.5],[2.2,0.5]],i;
-  for(i=0;i<seq.length;i++) tone(b,t+seq[i][0],{f0:372,f1:330,dur:seq[i][1],vol:0.34,att:0.07,h2:0.35,vib:3,vibRate:7,m:m});
-  return 2.8;};
-P.screech=function(b,t,m){m=m||1;var i,c=0,f;
-  for(i=0;i<20;i++){f=1000-i*14;
-    tone(b,t+c,{f0:f,f1:f*0.97,dur:0.05,vol:0.2,att:0.006,type:"triangle",h2:0.2,m:m});c+=0.07;}
-  return c+0.2;};
-P.loon=function(b,t,m){m=m||1;
-  if(Math.random()<0.5){
-    tone(b,t,{f0:480,f1:900,dur:1.0,vol:0.22,att:0.18,h2:0.55,vib:12,vibRate:6,m:m});
-    tone(b,t+1.0,{f0:900,f1:720,dur:0.9,vol:0.2,att:0.02,h2:0.5,vib:12,vibRate:6,m:m});return 2.0;}
-  var i,c=0;
-  for(i=0;i<8;i++){tone(b,t+c,{f0:rnd(760,860),f1:rnd(900,1000),dur:0.2,vol:0.18,att:0.03,h2:0.5,m:m});c+=0.22;}
-  return c+0.2;};
-P.nightingale=function(b,t,m){m=m||1;var c=0,i,n=3+Math.floor(rnd(0,3)),f,k;
-  for(i=0;i<n;i++){tone(b,t+c,{f0:1700,f1:3100,dur:0.32,vol:0.08+i*0.035,att:0.12,h2:0.2,m:m});c+=0.42;}
-  c+=0.12;k=10+Math.floor(rnd(0,8));
-  for(i=0;i<k;i++){f=(i%2?rnd(3800,4600):rnd(2600,3400));tone(b,t+c,{f0:f,f1:f*rnd(0.85,1.15),dur:0.05,vol:0.12,m:m});c+=0.065;}
-  return c;};
-P.blackbird=function(b,t,m){m=m||1;var i,c=0.2,f;
-  tone(b,t,{f0:1900,f1:1500,dur:0.1,vol:0.1,type:"sawtooth",m:m});
-  tone(b,t+0.14,{f0:1700,f1:1300,dur:0.08,vol:0.08,type:"sawtooth",m:m});
-  for(i=0;i<16;i++){f=i%2?3900:4500;tone(b,t+c,{f0:f,f1:f*1.04,dur:0.04,vol:0.12,att:0.005,m:m});c+=0.045;}
-  tone(b,t+c,{f0:4600,f1:3600,dur:0.3,vol:0.12,att:0.03,h2:0.1,m:m});
-  return c+0.4;};
-P.kiskadee=function(b,t,m){m=m||1;
-  tone(b,t,{f0:2300,f1:2500,dur:0.13,vol:0.16,type:"triangle",h2:0.3,m:m});
-  tone(b,t+0.22,{f0:2700,f1:2750,dur:0.13,vol:0.16,type:"triangle",h2:0.3,m:m});
-  tone(b,t+0.44,{f0:3300,f1:2500,dur:0.3,vol:0.18,type:"triangle",h2:0.3,vib:30,vibRate:35,m:m});
-  return 1.0;};
-P.sparrow=function(b,t,m){m=m||1;var i,c=0.9;
-  tone(b,t,{f0:3600,f1:3550,dur:0.3,vol:0.13,att:0.03,h2:0.1,m:m});
-  tone(b,t+0.4,{f0:3000,f1:2950,dur:0.35,vol:0.13,att:0.03,h2:0.1,m:m});
-  for(i=0;i<9;i++){tone(b,t+c,{f0:4300+(i%2)*250,f1:4300,dur:0.04,vol:0.1,m:m});c+=0.055;}
-  return c+0.2;};
-P.fisheagle=function(b,t,m){m=m||1;
-  tone(b,t,{f0:1500,f1:2500,dur:0.18,vol:0.2,att:0.03,type:"sawtooth",h2:0.2,vib:40,vibRate:20,m:m});
-  tone(b,t+0.22,{f0:2500,f1:1700,dur:0.5,vol:0.22,att:0.04,type:"sawtooth",h2:0.2,vib:40,vibRate:18,m:m});
-  tone(b,t+0.9,{f0:2300,f1:1400,dur:0.5,vol:0.18,att:0.04,type:"sawtooth",h2:0.2,vib:40,vibRate:18,m:m});
-  return 1.6;};
-P.dawn=function(b,t,m){var pool=["robin","chickadee","nightingale","cuckoo","blackbird","eurorobin","greattit","sparrow"],n=4+Math.floor(rnd(0,3)),i;
-  for(i=0;i<n;i++) P[pool[Math.floor(rnd(0,pool.length))]](b,t+rnd(0,3.4),0.42);
-  return 4;};
-
-/* ---------- data ---------- */
-var sp={
-  dawn:{name:"Dawn Chorus",range:"Mixed species at first light",ph:"dawn",gap:[0.4,1.2]},
-  dove:{name:"Mourning Dove",range:"Most of North America",ph:"dove",gap:[1.5,3]},
-  robin:{name:"American Robin",range:"Alaska to Mexico",ph:"robin",gap:[1,3]},
-  chickadee:{name:"Black-capped Chickadee",range:"Northern United States and Canada",ph:"chickadee",gap:[1,2.5]},
-  owl:{name:"Great Horned Owl",range:"Throughout the Americas",ph:"owl",gap:[2.5,4.5]},
-  loon:{name:"Common Loon",range:"Lakes of Canada and the northern United States",ph:"loon",gap:[2,4]},
-  blackbird:{name:"Red-winged Blackbird",range:"Marshes across North America",ph:"blackbird",gap:[1.2,2.8]},
-  cuckoo:{name:"Common Cuckoo",range:"Europe and Asia, winters in Africa",ph:"cuckoo",gap:[1.5,3]},
-  nightingale:{name:"Common Nightingale",range:"Europe and western Asia",ph:"nightingale",gap:[1,2.5]},
-  eurorobin:{name:"European Robin",range:"Europe, western Asia and North Africa",ph:"eurorobin",gap:[1,2.5]},
-  greattit:{name:"Great Tit",range:"Europe and Asia",ph:"greattit",gap:[1,2.5]},
-  kiskadee:{name:"Great Kiskadee",range:"Texas to Argentina",ph:"kiskadee",gap:[1,2.5]},
-  screech:{name:"Tropical Screech Owl",range:"Central and South America",ph:"screech",gap:[1.5,3.5]},
-  sparrow:{name:"Rufous-collared Sparrow",range:"Mexico to Tierra del Fuego",ph:"sparrow",gap:[1,2.5]},
-  redcuckoo:{name:"Red-chested Cuckoo",range:"Sub-Saharan Africa",ph:"redcuckoo",gap:[1.2,2.8]},
-  laughingdove:{name:"Laughing Dove",range:"Africa and the Middle East",ph:"laughingdove",gap:[1.5,3]},
-  fisheagle:{name:"African Fish Eagle",range:"Rivers and lakes of sub-Saharan Africa",ph:"fisheagle",gap:[2,4]}
-};
-/* Each station is a national park. box = lat_min,lon_min,lat_max,lon_max for the xeno-canto search;
-   ids = the synthesized fallback birds, limited to species that live in that park. */
+/* Each station is a national park. box = lat_min,lon_min,lat_max,lon_max for the xeno-canto search. */
 var regions=[
-  {name:"Denali",full:"Denali National Park, AK",box:"62.90,-151.70,63.90,-148.20",ids:["robin","owl","chickadee"]},
-  {name:"Mount Rainier",full:"Mount Rainier National Park, WA",box:"46.70,-121.95,47.00,-121.50",ids:["robin","owl","chickadee"]},
-  {name:"Yosemite",full:"Yosemite National Park, CA",box:"37.50,-119.90,38.20,-119.20",ids:["robin","owl","blackbird","dove"]},
-  {name:"Glacier",full:"Glacier National Park, MT",box:"48.20,-114.50,49.00,-113.20",ids:["robin","chickadee","owl","loon","blackbird"]},
-  {name:"Grand Canyon",full:"Grand Canyon National Park, AZ",box:"35.95,-112.50,36.50,-111.70",ids:["dove","owl","robin"]},
-  {name:"Yellowstone",full:"Yellowstone National Park, WY, MT and ID",box:"44.10,-111.20,45.10,-109.80",ids:["robin","chickadee","owl","blackbird","dove"]},
-  {name:"Rocky Mountain",full:"Rocky Mountain National Park, CO",box:"40.10,-105.95,40.50,-105.50",ids:["robin","owl"]},
-  {name:"Great Smoky Mountains",full:"Great Smoky Mountains National Park, TN and NC",box:"35.45,-84.05,35.85,-83.05",ids:["robin","chickadee","owl","dove"]},
-  {name:"Everglades",full:"Everglades National Park, FL",box:"25.10,-81.40,25.75,-80.35",ids:["dove","owl","blackbird"]},
-  {name:"Acadia",full:"Acadia National Park, ME",box:"44.20,-68.40,44.45,-68.15",ids:["robin","chickadee","loon","owl","blackbird","dove"]}
+  {name:"Denali",full:"Denali National Park, AK",box:"62.90,-151.70,63.90,-148.20"},
+  {name:"Mount Rainier",full:"Mount Rainier National Park, WA",box:"46.70,-121.95,47.00,-121.50"},
+  {name:"Yosemite",full:"Yosemite National Park, CA",box:"37.50,-119.90,38.20,-119.20"},
+  {name:"Glacier",full:"Glacier National Park, MT",box:"48.20,-114.50,49.00,-113.20"},
+  {name:"Grand Canyon",full:"Grand Canyon National Park, AZ",box:"35.95,-112.50,36.50,-111.70"},
+  {name:"Yellowstone",full:"Yellowstone National Park, WY, MT and ID",box:"44.10,-111.20,45.10,-109.80"},
+  {name:"Rocky Mountain",full:"Rocky Mountain National Park, CO",box:"40.10,-105.95,40.50,-105.50"},
+  {name:"Great Smoky Mountains",full:"Great Smoky Mountains National Park, TN and NC",box:"35.45,-84.05,35.85,-83.05"},
+  {name:"Everglades",full:"Everglades National Park, FL",box:"25.10,-81.40,25.75,-80.35"},
+  {name:"Acadia",full:"Acadia National Park, ME",box:"44.20,-68.40,44.45,-68.15"}
 ];
 var rIdx=1,tIdx=0;
 
-/* ---------- audio graph ---------- */
-function init(){
-  var AC=window.AudioContext||window.webkitAudioContext;
-  ctx=new AC();
-  master=ctx.createGain(); master.gain.value=0;
-  analyser=ctx.createAnalyser(); analyser.fftSize=2048; analyser.smoothingTimeConstant=0.15;
-  master.connect(analyser); analyser.connect(ctx.destination);
-  var len=ctx.sampleRate*2,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0),i;
-  for(i=0;i<len;i++) d[i]=Math.random()*2-1;
-  var src=ctx.createBufferSource(); src.buffer=buf; src.loop=true;
-  var hp=ctx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=1500;
-  noiseGain=ctx.createGain(); noiseGain.gain.value=0.012;
-  src.connect(hp); hp.connect(noiseGain); noiseGain.connect(master); src.start();
-  var wind=ctx.createBufferSource(); wind.buffer=buf; wind.loop=true;
-  var lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=380;
-  var wg=ctx.createGain(); wg.gain.value=0.035;
-  wind.connect(lp); lp.connect(wg); wg.connect(master); wind.start();
-  bus=ctx.createGain(); bus.gain.value=1; bus.connect(master);
-}
-function stopTimers(){clearTimeout(timer);clearTimeout(advTimer);timer=null;advTimer=null}
-function ensureCtx(){
-  if(!ctx) init();
-  ctx.resume();
-  master.gain.setTargetAtTime(vol*0.9,ctx.currentTime,0.05);
-}
+function stopTimers(){clearTimeout(advTimer);advTimer=null}
 function stopAll(){stopTimers();try{aud.pause()}catch(e){}}
 function startTrack(){
   stopAll();
-  if(!playing) return;
-  if(cur.kind==="real"){
-    aud.src=cur.file; aud.volume=vol;
-    var pr=aud.play(); if(pr&&pr.catch) pr.catch(function(){});
-    return;
-  }
-  try{ensureCtx()}catch(e){$("credit").textContent="Audio is not available in this browser";playing=false;setPlayIcon();return;}
-  var t=ctx.currentTime;
-  noiseGain.gain.cancelScheduledValues(t);
-  noiseGain.gain.setTargetAtTime(0.16,t,0.02);
-  noiseGain.gain.setTargetAtTime(0.012,t+0.3,0.06);
-  var s=cur;
-  timer=setTimeout(function(){timer=null;(function first(){
-    if(!playing||cur!==s) return;
-    var d=P[s.ph](bus,ctx.currentTime+0.05);
-    timer=setTimeout(first,(d+rnd(s.gap[0],s.gap[1]))*1000);
-  })();},380);
-  advTimer=setTimeout(function(){move(1)},32000);
+  if(!playing||!cur||cur.kind!=="real") return;
+  aud.src=cur.file; aud.volume=vol;
+  var pr=aud.play(); if(pr&&pr.catch) pr.catch(function(){});
 }
 
 /* ---------- UI ---------- */
-/* Real recordings from xeno-canto come through /api/recordings (a serverless function that holds the API key).
-   If that is missing or fails, a region falls back to the synthesized calls above. */
-function queryFor(i){return "grp:birds q:A len:10-40 box:"+regions[i].box}
+/* Every sound is a real recording from xeno-canto, fetched through /api/recordings (a serverless function that holds the API key). */
+function queryFor(i){return "grp:birds len:10-60 box:"+regions[i].box}
 var real={};
 function fix(u){
   if(!u) return "";
@@ -344,6 +176,7 @@ function licName(u){
 }
 function toTrack(x){
   var file=fix(x.file); if(!file) return null;
+  if(String(x.sp||"").toLowerCase()==="mystery"||/unknown|mystery/i.test(x.en||"")) return null;
   return {kind:"real",id:String(x.id||"").replace(/\D/g,""),file:file,sono:fix(x.sono),
     name:x.en||((x.gen||"")+" "+(x.sp||"")).trim()||"Unknown bird",
     loc:[x.loc,x.cnt].filter(Boolean).join(", ")||"Location not given",
@@ -357,11 +190,7 @@ function load(i){
     .then(function(d){real[i]=shuffle((d.recordings||[]).map(toTrack).filter(Boolean)).slice(0,30)})
     .catch(function(){real[i]=[]});
 }
-function list(){
-  if(real[rIdx]&&real[rIdx].length) return real[rIdx];
-  var pk=regions[rIdx];
-  return pk.ids.map(function(id){var s=sp[id];return {kind:"synth",name:s.name,range:pk.full,ph:s.ph,gap:s.gap}});
-}
+function list(){return real[rIdx]||[]}
 aud.addEventListener("playing",function(){failStreak=0});
 aud.addEventListener("ended",function(){if(playing) move(1)});
 aud.addEventListener("error",function(){
@@ -372,6 +201,12 @@ aud.addEventListener("error",function(){
 });
 function showTrack(){
   var l=list(),cr=$("credit"),box=$("specbox"),img=$("sono"),a;
+  if(!l.length){
+    cur=null; $("artist").textContent="No signal"; $("lab2").textContent="Park"; $("range").textContent=regions[rIdx].full;
+    $("count").textContent="00 / 00"; img.hidden=true; box.className="spec"; cr.textContent="No recordings found for this park yet";
+    if(playing){playing=false;stopAll();setPlayIcon()}
+    return;
+  }
   if(tIdx>=l.length) tIdx=0;
   cur=l[tIdx];
   $("artist").textContent=cur.name;
@@ -385,15 +220,10 @@ function showTrack(){
     cr.appendChild(document.createTextNode("Rec. "+cur.rec+" · "+cur.lic+" · "));
     a=document.createElement("a"); a.href="https://xeno-canto.org/"+cur.id; a.target="_blank"; a.rel="noopener"; a.textContent="XC"+cur.id;
     cr.appendChild(a);
-  } else {
-    $("lab2").textContent="Park";
-    $("range").textContent=cur.range;
-    img.hidden=true; box.className="spec";
-    cr.textContent="Synthesized call";
   }
 }
 function move(dir){
-  var n=list().length; tIdx=(tIdx+dir+n)%n; showTrack(); startTrack();
+  var n=list().length; if(!n) return; tIdx=(tIdx+dir+n)%n; showTrack(); startTrack();
 }
 function setRegion(i){
   rIdx=(i+regions.length)%regions.length; tIdx=0; stopAll(); renderDial();
@@ -426,7 +256,7 @@ $("play").addEventListener("click",function(){
   if(!playing){
     playing=true; failStreak=0; startTrack();
   } else {
-    playing=false; stopAll(); if(ctx) master.gain.setTargetAtTime(0,ctx.currentTime,0.05);
+    playing=false; stopAll();
   }
   setPlayIcon();
 });
@@ -443,7 +273,6 @@ function setVol(v){
   $("kdot").style.transform="rotate("+(-135+vol*270)+"deg)";
   knob.setAttribute("aria-valuenow",Math.round(vol*100));
   aud.volume=vol;
-  if(ctx&&playing) master.gain.setTargetAtTime(vol*0.9,ctx.currentTime,0.03);
 }
 knob.addEventListener("wheel",function(e){e.preventDefault();setVol(vol-e.deltaY*0.0012)},{passive:false});
 knob.addEventListener("keydown",function(e){
@@ -463,25 +292,6 @@ document.addEventListener("keydown",function(e){
   else if(e.key==="ArrowRight") move(1); else if(e.key==="ArrowLeft") move(-1);
 });
 
-/* ---------- spectrogram ---------- */
-var sc=$("spec"),sx=sc.getContext("2d"),W=sc.width,H=sc.height,data=null,STEP=2;
-sx.fillStyle="#06100b"; sx.fillRect(0,0,W,H);
-(function draw(){
-  if(analyser&&playing){
-    if(!data) data=new Uint8Array(analyser.frequencyBinCount);
-    analyser.getByteFrequencyData(data);
-    sx.drawImage(sc,-STEP,0);
-    sx.fillStyle="#06100b"; sx.fillRect(W-STEP,0,STEP,H);
-    var maxBin=Math.floor(6500/(ctx.sampleRate/analyser.fftSize)),y,v;
-    for(y=0;y<H;y++){
-      v=data[Math.floor((H-1-y)/H*maxBin)]/255;
-      if(v>0.1){sx.fillStyle="rgba(100,230,130,"+Math.min(1,Math.pow(v,1.5)*1.3).toFixed(2)+")"; sx.fillRect(W-STEP,y,STEP,1);}
-    }
-  }
-  requestAnimationFrame(draw);
-})();
-
-Object.keys(sp).forEach(function(k){sp[k].kind="synth"});
 showTrack(); renderDial(); setVol(vol); setPlayIcon();
 load(rIdx).then(function(){if(!playing){tIdx=0;showTrack()}});
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(renderDial);
