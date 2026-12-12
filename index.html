@@ -172,7 +172,7 @@ function levelGain(buf){
 }
 function fetchBuf(t){
   if(cache[t.id]) return cache[t.id];
-  var p=fetch("/api/audio?id="+t.id)
+  var p=fetch(t.ml?"/api/audio?ml="+t.ml:"/api/audio?id="+t.id)
     .then(function(r){if(!r.ok) throw new Error("status "+r.status);return r.arrayBuffer()})
     .then(function(ab){return new Promise(function(ok,no){ctx.decodeAudioData(ab,ok,no)})})
     .then(function(buf){return {buf:buf,gain:levelGain(buf)}});
@@ -228,17 +228,43 @@ function toTrack(x){
     loc:[x.loc,x.cnt].filter(Boolean).join(", ")||"Location not given",
     rec:x.rec||"unknown",lic:licName(x.lic)};
 }
+/* Curated Macaulay Library recordings (Cornell Lab of Ornithology), played through /api/audio?ml=. Mount Rainier area, Pierce County WA. */
+var curated={1:[
+["Dark-eyed Junco","JJ Shaeffer","Columbia Avenue, Pierce, Washington","622961079"],
+["Pacific Wren","Kriss Replogle","Mount Rainier NP, Glacier Basin Trail","425727031"],
+["Swainson's Thrush","Buster Morales","Harbor Hill sanctuary, Pierce, Washington","587314821"],
+["Hermit Thrush","Sandy Pringle","Pierce, Washington","653936849"],
+["Varied Thrush","Scott Ramos","FS 7250-NF 110, Pierce, Washington","351942441"],
+["Townsend's Warbler","Charles A. Sutherland","Mount Rainier NP, Grand Park","10029"],
+["Steller's Jay","Scott Kramer","Falling Water Green Space, Pierce, Washington","636384659"],
+["Canada Jay","Owen Dreessen","Mount Rainier NP, Paradise","648865347"],
+["Clark's Nutcracker","David Lichter","Mount Rainier NP, Frozen Lake","609621354"],
+["Sooty Grouse","Alice Z.","Mount Rainier NP, Panorama Point","643663290"],
+["Gray-crowned Rosy-Finch","Michael O'Brien","Mount Rainier NP, Paradise","472945261"],
+["Pileated Woodpecker","Glenn Johnson","Farallone 300 Block, Pierce, Washington","489167051"],
+["Hairy Woodpecker","Sandy Pringle","Kopachuck State Park, Pierce, Washington","652047910"],
+["Northern Flicker","Steve Myers","Dupont-Sequalitchew Creek Trail, Pierce, Washington","663653640"]
+]};
+function mlTracks(i){
+  return (curated[i]||[]).map(function(c){return {kind:"real",id:"ML"+c[3],ml:c[3],name:c[0],rec:c[1],loc:c[2],lic:"Macaulay Library"}});
+}
 function shuffle(a){var i,j,t;for(i=a.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));t=a[i];a[i]=a[j];a[j]=t}return a}
 function load(i){
   if(real[i]!==undefined) return Promise.resolve();
   return fetch("/api/recordings?query="+encodeURIComponent(queryFor(i)))
     .then(function(r){if(!r.ok) throw new Error("status "+r.status);return r.json()})
-    .then(function(d){real[i]=shuffle((d.recordings||[]).map(toTrack).filter(Boolean)).slice(0,30)})
-    .catch(function(){real[i]=[]});
+    .then(function(d){real[i]=shuffle(mlTracks(i).concat((d.recordings||[]).map(toTrack).filter(Boolean)).slice(0,34))})
+    .catch(function(){real[i]=shuffle(mlTracks(i))});
 }
 function list(){return real[rIdx]||[]}
 function renderCredit(t,prefix){
   var cr=$("credit"),a;
+  if(t.ml){
+    cr.textContent=prefix+t.rec+" / Macaulay Library at the Cornell Lab of Ornithology (";
+    a=document.createElement("a"); a.href="https://macaulaylibrary.org/asset/"+t.ml; a.target="_blank"; a.rel="noopener"; a.textContent="ML"+t.ml;
+    cr.appendChild(a); cr.appendChild(document.createTextNode(")"));
+    return;
+  }
   cr.textContent=prefix+"Rec. "+t.rec+" · "+t.lic+" · ";
   a=document.createElement("a"); a.href="https://xeno-canto.org/"+t.id; a.target="_blank"; a.rel="noopener"; a.textContent="XC"+t.id;
   cr.appendChild(a);
