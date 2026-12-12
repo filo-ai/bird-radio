@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bird Radio</title>
+<meta name="claude:search" content="A retro tabletop radio with an antenna and a green CRT-style screen that shows the bird species playing and the national park it belongs to, plus a live spectrogram. Turn the dial between ten US national parks (Acadia, Yellowstone, Mount Rainier, Denali and more), skip birds, pause, and scroll over the knob for volume. Calls are synthesized in the browser here. Also known as a nature sound tuner or birdsong radio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: dark diamond-patterned wall, a wood-trimmed radio with antenna: CRT screen, region dial, transport keys, volume knob. */
+:root{
+  color-scheme:dark;
+  --wall:#0a1210; --body:#1a1f23; --wood:#3b2b25; --key:#262d33; --keyline:#323b43;
+  --green:#5fe3b4; --greendim:#2c7a5f; --amber:#f5c518; --red:#ff5a66; --muted:#69747c;
+  --mono:"Share Tech Mono",ui-monospace,Menlo,Consolas,monospace;
+  --label:"Rajdhani","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background-color:var(--wall);
+  background-image:linear-gradient(45deg,rgba(60,120,85,.09) 25%,transparent 25%,transparent 75%,rgba(60,120,85,.09) 75%),linear-gradient(45deg,rgba(60,120,85,.09) 25%,transparent 25%,transparent 75%,rgba(60,120,85,.09) 75%);
+  background-size:64px 64px;background-position:0 0,32px 32px;
+  color:#d7dee3;font:16px/1.4 var(--label);padding:120px 16px 56px;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 30%,rgba(0,0,0,.65) 100%);pointer-events:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.stage{position:relative;max-width:1040px;margin:0 auto}
+.antenna{position:absolute;top:-112px;right:9%;width:6px;height:120px;background:linear-gradient(90deg,#4a4f54,#9aa1a7 45%,#41464b);border-radius:3px;transform:rotate(2.5deg);transform-origin:bottom center;z-index:0}
+.antenna::after{content:"";position:absolute;bottom:-6px;left:-3px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#c3c8cc,#50565b)}
+.radio{position:relative;z-index:1;background:linear-gradient(180deg,#1d2226,#171b1e);border:9px solid var(--wood);border-radius:20px;padding:40px 44px 36px;box-shadow:0 30px 60px rgba(0,0,0,.6),inset 0 0 0 2px #0e1113;display:flex;flex-direction:column;gap:30px}
+.screw{position:absolute;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9aa0a5,#3d4247 70%);box-shadow:0 1px 2px #000}
+.screw::after{content:"";position:absolute;left:2px;right:2px;top:5px;height:2px;background:#22262a;transform:rotate(-30deg)}
+.screw.a{top:12px;left:14px}.screw.b{top:12px;right:14px}.screw.c{bottom:12px;left:14px}.screw.d{bottom:12px;right:14px}
+.screen{position:relative;background:#050807;border:4px solid #000;border-radius:10px;padding:26px;display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:32px;align-items:stretch;box-shadow:inset 0 0 40px rgba(0,0,0,.9),0 0 0 2px #14181b;overflow:hidden}
+.screen::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px);pointer-events:none}
+.spec{position:relative;border:1px solid var(--greendim);background:#06100b;aspect-ratio:1.65;min-height:140px}
+.spec canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.info{display:flex;flex-direction:column;justify-content:center;gap:6px;font-family:var(--mono);text-transform:uppercase;min-width:0}
+.lab{font-size:.78rem;letter-spacing:.2em;color:#2f5a49;margin-top:8px}
+.lab:first-child{margin-top:0}
+.artist{font-size:clamp(1.4rem,3.6vw,1.9rem);color:var(--green);text-shadow:0 0 10px rgba(95,227,180,.55);letter-spacing:.04em;line-height:1.15;overflow-wrap:anywhere}
+.range{font-size:clamp(.85rem,1.9vw,1.05rem);color:var(--green);text-shadow:0 0 8px rgba(95,227,180,.4);letter-spacing:.06em;overflow-wrap:anywhere}
+.count{font-size:.78rem;letter-spacing:.18em;color:#2f5a49;margin-top:10px}
+.credit{font-size:.72rem;letter-spacing:.08em;color:#2f5a49;margin-top:4px;overflow-wrap:anywhere}
+.credit a{color:#3f9c7b}
+.spec img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
+.spec img[hidden]{display:none}
+.spec.real canvas{display:none}
+.dialrow{display:flex;gap:14px;align-items:stretch}
+.dial{position:relative;flex:1;min-width:0;height:106px;background:#14181b;border-radius:10px;box-shadow:inset 0 2px 8px rgba(0,0,0,.7);overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+.track{position:absolute;top:0;bottom:0;left:0;display:flex;align-items:center;gap:0;transition:transform .4s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.reg{background:none;border:0;padding:0 30px;height:100%;font:600 1.3rem var(--label);letter-spacing:.14em;text-transform:uppercase;color:#4a5258;white-space:nowrap;transition:color .25s,text-shadow .25s}
+.reg[aria-checked="true"]{color:var(--amber);text-shadow:0 0 12px rgba(245,197,24,.6)}
+.reg:hover{color:#8b949a}.reg[aria-checked="true"]:hover{color:var(--amber)}
+.reg:focus-visible,.sq:focus-visible,.nb:focus-visible,.play:focus-visible,.knob:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.needle{position:absolute;top:0;bottom:0;left:50%;width:4px;margin-left:-2px;background:var(--red);box-shadow:0 0 10px rgba(255,90,102,.8);pointer-events:none;z-index:2}
+.sq{width:64px;background:var(--key);border:1px solid var(--keyline);border-radius:8px;display:grid;place-items:center;box-shadow:0 3px 6px rgba(0,0,0,.5)}
+.sq:hover,.nb:hover{background:#2d353c}
+.sq svg,.nb svg{width:22px;height:22px;fill:#cfd6db}
+.cap{text-align:center;margin:-14px 0 0;font:500 1.05rem var(--label);letter-spacing:.2em;color:#8a949b}
+.controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
+.transport{grid-column:2;display:flex;align-items:center;gap:30px}
+.nb{width:72px;height:72px;background:var(--key);border:1px solid var(--keyline);border-radius:8px;display:grid;place-items:center;box-shadow:0 3px 6px rgba(0,0,0,.5)}
+.play{width:124px;height:124px;border-radius:50%;background:#1a2024;border:4px solid #3a464d;display:grid;place-items:center;transition:border-color .25s,box-shadow .25s}
+.play.on{border-color:var(--red);box-shadow:0 0 20px rgba(255,90,102,.55),inset 0 0 14px rgba(255,90,102,.18)}
+.play svg{width:40px;height:40px;fill:var(--green)}
+.volwrap{grid-column:3;justify-self:end;display:flex;flex-direction:column;align-items:center;gap:12px;width:96px}
+.knob{position:relative;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a5258,#1c2125 70%);box-shadow:0 6px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12);touch-action:none;cursor:ns-resize}
+.knob i{position:absolute;left:50%;top:6px;width:4px;height:13px;margin-left:-2px;border-radius:2px;background:#f4f4f4;transform-origin:50% 25px}
+.vl{font:500 1.05rem var(--label);letter-spacing:.14em;color:#aab3b9}
+.hint{font:italic .72rem var(--label);color:#59636a;margin-top:-6px;text-align:center}
+.foot{max-width:1040px;margin:22px auto 0;text-align:center;font-size:.82rem;color:#5d6a64;position:relative}
+@media(max-width:720px){
+  body{padding-top:96px}
+  .radio{padding:26px 18px 28px;gap:24px;border-width:7px}
+  .screen{grid-template-columns:1fr;padding:16px;gap:16px}
+  .antenna{height:90px;top:-82px}
+  .reg{font-size:1.05rem;padding:0 20px}
+  .dial{height:84px}.sq{width:48px}
+  .transport{gap:14px}.nb{width:54px;height:54px}.play{width:92px;height:92px}.play svg{width:30px;height:30px}
+  .controls{grid-template-columns:1fr;justify-items:center}
+  .transport,.volwrap{grid-column:1}.volwrap{justify-self:center}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="antenna" aria-hidden="true"></div>
+  <main class="radio" aria-label="Bird radio">
+    <span class="screw a"></span><span class="screw b"></span><span class="screw c"></span><span class="screw d"></span>
+
+    <section class="screen" aria-live="polite">
+      <div class="spec" id="specbox"><canvas id="spec" width="480" height="290" aria-label="Live spectrogram of the current bird call" role="img"></canvas><img id="sono" alt="Sonogram of the current recording" hidden></div>
+      <div class="info">
+        <div class="lab">Artist</div>
+        <div class="artist" id="artist">American Robin</div>
+        <div class="lab" id="lab2">Park</div>
+        <div class="range" id="range">Mount Rainier National Park, WA</div>
+        <div class="count" id="count"></div>
+        <div class="credit" id="credit"></div>
+      </div>
+    </section>
+
+    <div class="dialrow">
+      <div class="dial" id="dial">
+        <div class="track" id="track" role="radiogroup" aria-label="Regions"></div>
+        <div class="needle" aria-hidden="true"></div>
+      </div>
+      <button class="sq" id="rprev" type="button" aria-label="Previous region"><svg viewBox="0 0 24 24"><path d="M17 4v16L5 12z"/></svg></button>
+      <button class="sq" id="rnext" type="button" aria-label="Next region"><svg viewBox="0 0 24 24"><path d="M7 4v16l12-8z"/></svg></button>
+    </div>
+    <div class="cap">REGIONS</div>
+
+    <div class="controls">
+      <div class="transport">
+        <button class="nb" id="prev" type="button" aria-label="Previous bird"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z"/></svg></button>
+        <button class="play" id="play" type="button" aria-label="Play"><svg id="picon" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+        <button class="nb" id="next" type="button" aria-label="Next bird"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM4 5v14l10.5-7z"/></svg></button>
+      </div>
+      <div class="volwrap">
+        <div class="knob" id="knob" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70"><i id="kdot"></i></div>
+        <div class="vl">VOLUME</div>
+        <div class="hint" id="hint">hover + scroll</div>
+      </div>
+    </div>
+  </main>
+  <p class="foot">Recordings come from xeno-canto.org and belong to their recordists; the credit line on the screen names the recordist and licence. If recordings can't load, the radio plays synthesized imitations instead.</p>
+  <audio id="aud" preload="auto"></audio>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var rnd=function(a,b){return a+Math.random()*(b-a)};
+var ctx=null,master=null,noiseGain=null,analyser=null,bus=null,playing=false,vol=0.7,timer=null,advTimer=null,cur=null,aud=$("aud"),failStreak=0;
+
+/* ---------- synthesis ---------- */
+function tone(b,t,o){
+  var m=o.m==null?1:o.m,v=(o.vol==null?0.2:o.vol)*m,a=o.att==null?0.01:o.att,f1=o.f1||o.f0;
+  function voice(mult,gm,type){
+    var osc=ctx.createOscillator(); osc.type=type||o.type||"sine";
+    osc.frequency.setValueAtTime(o.f0*mult,t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(30,f1*mult),t+o.dur);
+    var g=ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(Math.max(0.0002,v*gm),t+a);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+o.dur);
+    osc.connect(g); g.connect(b);
+    if(o.vib){
+      var l=ctx.createOscillator(); l.frequency.value=o.vibRate||30;
+      var lg=ctx.createGain(); lg.gain.value=o.vib*mult;
+      l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t+o.dur+0.05);
+    }
+    osc.start(t); osc.stop(t+o.dur+0.05);
+  }
+  voice(1,1);
+  if(o.h2) voice(2,o.h2,"sine");
+}
+var P={};
+P.robin=function(b,t,m){m=m||1;var n=3+Math.floor(rnd(0,4)),c=0,i,f0,d;
+  for(i=0;i<n;i++){f0=rnd(2100,3200);d=rnd(0.12,0.26);
+    tone(b,t+c,{f0:f0,f1:f0*rnd(0.72,1.35),dur:d,vol:0.16,vib:rnd(20,60),vibRate:rnd(25,45),h2:0.2,m:m});c+=d+rnd(0.05,0.14);}
+  return c;};
+P.eurorobin=function(b,t,m){m=m||1;var n=5+Math.floor(rnd(0,5)),c=0,i,f0,d;
+  for(i=0;i<n;i++){f0=rnd(3400,5400);d=rnd(0.07,0.15);
+    tone(b,t+c,{f0:f0,f1:f0*rnd(0.7,1.3),dur:d,vol:0.1,vib:rnd(20,80),vibRate:rnd(30,50),m:m});c+=d+rnd(0.03,0.09);}
+  return c;};
+P.chickadee=function(b,t,m){m=m||1;
+  if(Math.random()<0.55){
+    tone(b,t,{f0:3650,f1:3550,dur:0.36,vol:0.14,att:0.04,h2:0.12,m:m});
+    tone(b,t+0.46,{f0:3150,f1:3100,dur:0.5,vol:0.14,att:0.04,h2:0.12,m:m});return 1.0;}
+  var n=2+Math.floor(rnd(0,4)),c=0.1,i;
+  tone(b,t,{f0:4300,f1:3900,dur:0.07,vol:0.1,type:"triangle",m:m});
+  for(i=0;i<n;i++){tone(b,t+c,{f0:3300,f1:2700,dur:0.1,vol:0.12,type:"triangle",h2:0.25,m:m});c+=0.15;}
+  return c;};
+P.greattit=function(b,t,m){m=m||1;var n=4+Math.floor(rnd(0,3)),i,c=0;
+  for(i=0;i<n;i++){
+    tone(b,t+c,{f0:4300,f1:4000,dur:0.11,vol:0.13,att:0.015,h2:0.15,m:m});
+    tone(b,t+c+0.13,{f0:3300,f1:3150,dur:0.11,vol:0.13,att:0.015,h2:0.15,m:m});c+=0.3;}
+  return c;};
+P.cuckoo=function(b,t,m){m=m||1;var n=2+Math.floor(rnd(0,3)),i,c=0;
+  for(i=0;i<n;i++){
+    tone(b,t+c,{f0:690,f1:680,dur:0.2,vol:0.28,att:0.03,h2:0.12,m:m});
+    tone(b,t+c+0.26,{f0:560,f1:540,dur:0.34,vol:0.28,att:0.04,h2:0.12,m:m});c+=0.95;}
+  return c;};
+P.redcuckoo=function(b,t,m){m=m||1;var n=3+Math.floor(rnd(0,3)),i,c=0;
+  for(i=0;i<n;i++){
+    tone(b,t+c,{f0:1000,f1:1060,dur:0.22,vol:0.2,att:0.03,h2:0.1,m:m});
+    tone(b,t+c+0.26,{f0:1220,f1:1280,dur:0.22,vol:0.2,att:0.03,h2:0.1,m:m});
+    tone(b,t+c+0.52,{f0:1500,f1:1560,dur:0.3,vol:0.2,att:0.03,h2:0.1,m:m});c+=1.05;}
+  return c;};
+P.dove=function(b,t,m){m=m||1;var i;
+  tone(b,t,{f0:430,f1:540,dur:0.5,vol:0.3,att:0.12,h2:0.15,m:m});
+  for(i=0;i<3;i++) tone(b,t+0.75+i*0.6,{f0:470,f1:450,dur:0.45,vol:0.28,att:0.08,h2:0.15,m:m});
+  return 2.7;};
+P.laughingdove=function(b,t,m){m=m||1;var i,c=0,f;
+  for(i=0;i<7;i++){f=560+Math.sin(i/6*Math.PI)*90;
+    tone(b,t+c,{f0:f,f1:f*0.95,dur:0.16,vol:0.24,att:0.03,h2:0.2,m:m});c+=0.2;}
+  return c+0.3;};
+P.owl=function(b,t,m){m=m||1;var seq=[[0,0.26],[0.5,0.16],[0.78,0.55],[1.5,0.5],[2.2,0.5]],i;
+  for(i=0;i<seq.length;i++) tone(b,t+seq[i][0],{f0:372,f1:330,dur:seq[i][1],vol:0.34,att:0.07,h2:0.35,vib:3,vibRate:7,m:m});
+  return 2.8;};
+P.screech=function(b,t,m){m=m||1;var i,c=0,f;
+  for(i=0;i<20;i++){f=1000-i*14;
+    tone(b,t+c,{f0:f,f1:f*0.97,dur:0.05,vol:0.2,att:0.006,type:"triangle",h2:0.2,m:m});c+=0.07;}
+  return c+0.2;};
+P.loon=function(b,t,m){m=m||1;
+  if(Math.random()<0.5){
+    tone(b,t,{f0:480,f1:900,dur:1.0,vol:0.22,att:0.18,h2:0.55,vib:12,vibRate:6,m:m});
+    tone(b,t+1.0,{f0:900,f1:720,dur:0.9,vol:0.2,att:0.02,h2:0.5,vib:12,vibRate:6,m:m});return 2.0;}
+  var i,c=0;
+  for(i=0;i<8;i++){tone(b,t+c,{f0:rnd(760,860),f1:rnd(900,1000),dur:0.2,vol:0.18,att:0.03,h2:0.5,m:m});c+=0.22;}
+  return c+0.2;};
+P.nightingale=function(b,t,m){m=m||1;var c=0,i,n=3+Math.floor(rnd(0,3)),f,k;
+  for(i=0;i<n;i++){tone(b,t+c,{f0:1700,f1:3100,dur:0.32,vol:0.08+i*0.035,att:0.12,h2:0.2,m:m});c+=0.42;}
+  c+=0.12;k=10+Math.floor(rnd(0,8));
+  for(i=0;i<k;i++){f=(i%2?rnd(3800,4600):rnd(2600,3400));tone(b,t+c,{f0:f,f1:f*rnd(0.85,1.15),dur:0.05,vol:0.12,m:m});c+=0.065;}
+  return c;};
+P.blackbird=function(b,t,m){m=m||1;var i,c=0.2,f;
+  tone(b,t,{f0:1900,f1:1500,dur:0.1,vol:0.1,type:"sawtooth",m:m});
+  tone(b,t+0.14,{f0:1700,f1:1300,dur:0.08,vol:0.08,type:"sawtooth",m:m});
+  for(i=0;i<16;i++){f=i%2?3900:4500;tone(b,t+c,{f0:f,f1:f*1.04,dur:0.04,vol:0.12,att:0.005,m:m});c+=0.045;}
+  tone(b,t+c,{f0:4600,f1:3600,dur:0.3,vol:0.12,att:0.03,h2:0.1,m:m});
+  return c+0.4;};
+P.kiskadee=function(b,t,m){m=m||1;
+  tone(b,t,{f0:2300,f1:2500,dur:0.13,vol:0.16,type:"triangle",h2:0.3,m:m});
+  tone(b,t+0.22,{f0:2700,f1:2750,dur:0.13,vol:0.16,type:"triangle",h2:0.3,m:m});
+  tone(b,t+0.44,{f0:3300,f1:2500,dur:0.3,vol:0.18,type:"triangle",h2:0.3,vib:30,vibRate:35,m:m});
+  return 1.0;};
+P.sparrow=function(b,t,m){m=m||1;var i,c=0.9;
+  tone(b,t,{f0:3600,f1:3550,dur:0.3,vol:0.13,att:0.03,h2:0.1,m:m});
+  tone(b,t+0.4,{f0:3000,f1:2950,dur:0.35,vol:0.13,att:0.03,h2:0.1,m:m});
+  for(i=0;i<9;i++){tone(b,t+c,{f0:4300+(i%2)*250,f1:4300,dur:0.04,vol:0.1,m:m});c+=0.055;}
+  return c+0.2;};
+P.fisheagle=function(b,t,m){m=m||1;
+  tone(b,t,{f0:1500,f1:2500,dur:0.18,vol:0.2,att:0.03,type:"sawtooth",h2:0.2,vib:40,vibRate:20,m:m});
+  tone(b,t+0.22,{f0:2500,f1:1700,dur:0.5,vol:0.22,att:0.04,type:"sawtooth",h2:0.2,vib:40,vibRate:18,m:m});
+  tone(b,t+0.9,{f0:2300,f1:1400,dur:0.5,vol:0.18,att:0.04,type:"sawtooth",h2:0.2,vib:40,vibRate:18,m:m});
+  return 1.6;};
+P.dawn=function(b,t,m){var pool=["robin","chickadee","nightingale","cuckoo","blackbird","eurorobin","greattit","sparrow"],n=4+Math.floor(rnd(0,3)),i;
+  for(i=0;i<n;i++) P[pool[Math.floor(rnd(0,pool.length))]](b,t+rnd(0,3.4),0.42);
+  return 4;};
+
+/* ---------- data ---------- */
+var sp={
+  dawn:{name:"Dawn Chorus",range:"Mixed species at first light",ph:"dawn",gap:[0.4,1.2]},
+  dove:{name:"Mourning Dove",range:"Most of North America",ph:"dove",gap:[1.5,3]},
+  robin:{name:"American Robin",range:"Alaska to Mexico",ph:"robin",gap:[1,3]},
+  chickadee:{name:"Black-capped Chickadee",range:"Northern United States and Canada",ph:"chickadee",gap:[1,2.5]},
+  owl:{name:"Great Horned Owl",range:"Throughout the Americas",ph:"owl",gap:[2.5,4.5]},
+  loon:{name:"Common Loon",range:"Lakes of Canada and the northern United States",ph:"loon",gap:[2,4]},
+  blackbird:{name:"Red-winged Blackbird",range:"Marshes across North America",ph:"blackbird",gap:[1.2,2.8]},
+  cuckoo:{name:"Common Cuckoo",range:"Europe and Asia, winters in Africa",ph:"cuckoo",gap:[1.5,3]},
+  nightingale:{name:"Common Nightingale",range:"Europe and western Asia",ph:"nightingale",gap:[1,2.5]},
+  eurorobin:{name:"European Robin",range:"Europe, western Asia and North Africa",ph:"eurorobin",gap:[1,2.5]},
+  greattit:{name:"Great Tit",range:"Europe and Asia",ph:"greattit",gap:[1,2.5]},
+  kiskadee:{name:"Great Kiskadee",range:"Texas to Argentina",ph:"kiskadee",gap:[1,2.5]},
+  screech:{name:"Tropical Screech Owl",range:"Central and South America",ph:"screech",gap:[1.5,3.5]},
+  sparrow:{name:"Rufous-collared Sparrow",range:"Mexico to Tierra del Fuego",ph:"sparrow",gap:[1,2.5]},
+  redcuckoo:{name:"Red-chested Cuckoo",range:"Sub-Saharan Africa",ph:"redcuckoo",gap:[1.2,2.8]},
+  laughingdove:{name:"Laughing Dove",range:"Africa and the Middle East",ph:"laughingdove",gap:[1.5,3]},
+  fisheagle:{name:"African Fish Eagle",range:"Rivers and lakes of sub-Saharan Africa",ph:"fisheagle",gap:[2,4]}
+};
+/* Each station is a national park. box = lat_min,lon_min,lat_max,lon_max for the xeno-canto search;
+   ids = the synthesized fallback birds, limited to species that live in that park. */
+var regions=[
+  {name:"Denali",full:"Denali National Park, AK",box:"62.90,-151.70,63.90,-148.20",ids:["robin","owl","chickadee"]},
+  {name:"Mount Rainier",full:"Mount Rainier National Park, WA",box:"46.70,-121.95,47.00,-121.50",ids:["robin","owl","chickadee"]},
+  {name:"Yosemite",full:"Yosemite National Park, CA",box:"37.50,-119.90,38.20,-119.20",ids:["robin","owl","blackbird","dove"]},
+  {name:"Glacier",full:"Glacier National Park, MT",box:"48.20,-114.50,49.00,-113.20",ids:["robin","chickadee","owl","loon","blackbird"]},
+  {name:"Grand Canyon",full:"Grand Canyon National Park, AZ",box:"35.95,-112.50,36.50,-111.70",ids:["dove","owl","robin"]},
+  {name:"Yellowstone",full:"Yellowstone National Park, WY, MT and ID",box:"44.10,-111.20,45.10,-109.80",ids:["robin","chickadee","owl","blackbird","dove"]},
+  {name:"Rocky Mountain",full:"Rocky Mountain National Park, CO",box:"40.10,-105.95,40.50,-105.50",ids:["robin","owl"]},
+  {name:"Great Smoky Mountains",full:"Great Smoky Mountains National Park, TN and NC",box:"35.45,-84.05,35.85,-83.05",ids:["robin","chickadee","owl","dove"]},
+  {name:"Everglades",full:"Everglades National Park, FL",box:"25.10,-81.40,25.75,-80.35",ids:["dove","owl","blackbird"]},
+  {name:"Acadia",full:"Acadia National Park, ME",box:"44.20,-68.40,44.45,-68.15",ids:["robin","chickadee","loon","owl","blackbird","dove"]}
+];
+var rIdx=1,tIdx=0;
+
+/* ---------- audio graph ---------- */
+function init(){
+  var AC=window.AudioContext||window.webkitAudioContext;
+  ctx=new AC();
+  master=ctx.createGain(); master.gain.value=0;
+  analyser=ctx.createAnalyser(); analyser.fftSize=2048; analyser.smoothingTimeConstant=0.15;
+  master.connect(analyser); analyser.connect(ctx.destination);
+  var len=ctx.sampleRate*2,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0),i;
+  for(i=0;i<len;i++) d[i]=Math.random()*2-1;
+  var src=ctx.createBufferSource(); src.buffer=buf; src.loop=true;
+  var hp=ctx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=1500;
+  noiseGain=ctx.createGain(); noiseGain.gain.value=0.012;
+  src.connect(hp); hp.connect(noiseGain); noiseGain.connect(master); src.start();
+  var wind=ctx.createBufferSource(); wind.buffer=buf; wind.loop=true;
+  var lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=380;
+  var wg=ctx.createGain(); wg.gain.value=0.035;
+  wind.connect(lp); lp.connect(wg); wg.connect(master); wind.start();
+  bus=ctx.createGain(); bus.gain.value=1; bus.connect(master);
+}
+function stopTimers(){clearTimeout(timer);clearTimeout(advTimer);timer=null;advTimer=null}
+function ensureCtx(){
+  if(!ctx) init();
+  ctx.resume();
+  master.gain.setTargetAtTime(vol*0.9,ctx.currentTime,0.05);
+}
+function stopAll(){stopTimers();try{aud.pause()}catch(e){}}
+function startTrack(){
+  stopAll();
+  if(!playing) return;
+  if(cur.kind==="real"){
+    aud.src=cur.file; aud.volume=vol;
+    var pr=aud.play(); if(pr&&pr.catch) pr.catch(function(){});
+    return;
+  }
+  try{ensureCtx()}catch(e){$("credit").textContent="Audio is not available in this browser";playing=false;setPlayIcon();return;}
+  var t=ctx.currentTime;
+  noiseGain.gain.cancelScheduledValues(t);
+  noiseGain.gain.setTargetAtTime(0.16,t,0.02);
+  noiseGain.gain.setTargetAtTime(0.012,t+0.3,0.06);
+  var s=cur;
+  timer=setTimeout(function(){timer=null;(function first(){
+    if(!playing||cur!==s) return;
+    var d=P[s.ph](bus,ctx.currentTime+0.05);
+    timer=setTimeout(first,(d+rnd(s.gap[0],s.gap[1]))*1000);
+  })();},380);
+  advTimer=setTimeout(function(){move(1)},32000);
+}
+
+/* ---------- UI ---------- */
+/* Real recordings from xeno-canto come through /api/recordings (a serverless function that holds the API key).
+   If that is missing or fails, a region falls back to the synthesized calls above. */
+function queryFor(i){return "grp:birds q:A len:10-40 box:"+regions[i].box}
+var real={};
+function fix(u){
+  if(!u) return "";
+  if(u.indexOf("//")===0) u="https:"+u;
+  return /^https:\/\/([a-z0-9-]+\.)?xeno-canto\.org\//.test(u)?u:"";
+}
+function licName(u){
+  var m=String(u||"").match(/licenses\/([a-z-]+)\/([\d.]+)/);
+  return m?"CC "+m[1].toUpperCase()+" "+m[2]:"CC licence";
+}
+function toTrack(x){
+  var file=fix(x.file); if(!file) return null;
+  return {kind:"real",id:String(x.id||"").replace(/\D/g,""),file:file,sono:fix(x.sono),
+    name:x.en||((x.gen||"")+" "+(x.sp||"")).trim()||"Unknown bird",
+    loc:[x.loc,x.cnt].filter(Boolean).join(", ")||"Location not given",
+    rec:x.rec||"unknown",lic:licName(x.lic)};
+}
+function shuffle(a){var i,j,t;for(i=a.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));t=a[i];a[i]=a[j];a[j]=t}return a}
+function load(i){
+  if(real[i]!==undefined) return Promise.resolve();
+  return fetch("/api/recordings?query="+encodeURIComponent(queryFor(i)))
+    .then(function(r){if(!r.ok) throw new Error("status "+r.status);return r.json()})
+    .then(function(d){real[i]=shuffle((d.recordings||[]).map(toTrack).filter(Boolean)).slice(0,30)})
+    .catch(function(){real[i]=[]});
+}
+function list(){
+  if(real[rIdx]&&real[rIdx].length) return real[rIdx];
+  var pk=regions[rIdx];
+  return pk.ids.map(function(id){var s=sp[id];return {kind:"synth",name:s.name,range:pk.full,ph:s.ph,gap:s.gap}});
+}
+aud.addEventListener("playing",function(){failStreak=0});
+aud.addEventListener("ended",function(){if(playing) move(1)});
+aud.addEventListener("error",function(){
+  if(!playing||!cur||cur.kind!=="real") return;
+  failStreak++;
+  if(failStreak>=5){playing=false;stopAll();setPlayIcon();$("credit").textContent="Could not play recordings right now";return;}
+  advTimer=setTimeout(function(){move(1)},500);
+});
+function showTrack(){
+  var l=list(),cr=$("credit"),box=$("specbox"),img=$("sono"),a;
+  if(tIdx>=l.length) tIdx=0;
+  cur=l[tIdx];
+  $("artist").textContent=cur.name;
+  $("count").textContent=("0"+(tIdx+1)).slice(-2)+" / "+("0"+l.length).slice(-2);
+  cr.textContent="";
+  if(cur.kind==="real"){
+    $("lab2").textContent="Loc";
+    $("range").textContent=cur.loc;
+    if(cur.sono){img.src=cur.sono;img.hidden=false;box.className="spec real"}
+    else{img.hidden=true;box.className="spec"}
+    cr.appendChild(document.createTextNode("Rec. "+cur.rec+" · "+cur.lic+" · "));
+    a=document.createElement("a"); a.href="https://xeno-canto.org/"+cur.id; a.target="_blank"; a.rel="noopener"; a.textContent="XC"+cur.id;
+    cr.appendChild(a);
+  } else {
+    $("lab2").textContent="Park";
+    $("range").textContent=cur.range;
+    img.hidden=true; box.className="spec";
+    cr.textContent="Synthesized call";
+  }
+}
+function move(dir){
+  var n=list().length; tIdx=(tIdx+dir+n)%n; showTrack(); startTrack();
+}
+function setRegion(i){
+  rIdx=(i+regions.length)%regions.length; tIdx=0; stopAll(); renderDial();
+  var my=rIdx;
+  $("artist").textContent="Tuning"; $("range").textContent=""; $("credit").textContent="";
+  load(my).then(function(){if(rIdx===my){showTrack();startTrack()}});
+}
+var track=$("track");
+regions.forEach(function(r,i){
+  var b=document.createElement("button");
+  b.type="button"; b.className="reg"; b.textContent=r.name; b.setAttribute("role","radio");
+  b.addEventListener("click",function(){setRegion(i)});
+  track.appendChild(b);
+});
+function renderDial(){
+  var btns=track.children,i,sel=null;
+  for(i=0;i<btns.length;i++){
+    btns[i].setAttribute("aria-checked",i===rIdx?"true":"false");
+    if(i===rIdx) sel=btns[i];
+  }
+  var w=$("dial").clientWidth;
+  track.style.transform="translateX("+Math.round(w/2-(sel.offsetLeft+sel.offsetWidth/2))+"px)";
+}
+function setPlayIcon(){
+  $("picon").innerHTML=playing?'<path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/>':'<path d="M7 4.5v15l13-7.5z"/>';
+  $("play").className="play"+(playing?" on":"");
+  $("play").setAttribute("aria-label",playing?"Pause":"Play");
+}
+$("play").addEventListener("click",function(){
+  if(!playing){
+    playing=true; failStreak=0; startTrack();
+  } else {
+    playing=false; stopAll(); if(ctx) master.gain.setTargetAtTime(0,ctx.currentTime,0.05);
+  }
+  setPlayIcon();
+});
+$("prev").addEventListener("click",function(){move(-1)});
+$("next").addEventListener("click",function(){move(1)});
+$("rprev").addEventListener("click",function(){setRegion(rIdx-1)});
+$("rnext").addEventListener("click",function(){setRegion(rIdx+1)});
+window.addEventListener("resize",renderDial);
+
+/* volume knob: scroll, drag or arrow keys */
+var knob=$("knob");
+function setVol(v){
+  vol=Math.min(1,Math.max(0,v));
+  $("kdot").style.transform="rotate("+(-135+vol*270)+"deg)";
+  knob.setAttribute("aria-valuenow",Math.round(vol*100));
+  aud.volume=vol;
+  if(ctx&&playing) master.gain.setTargetAtTime(vol*0.9,ctx.currentTime,0.03);
+}
+knob.addEventListener("wheel",function(e){e.preventDefault();setVol(vol-e.deltaY*0.0012)},{passive:false});
+knob.addEventListener("keydown",function(e){
+  if(e.key==="ArrowUp"||e.key==="ArrowRight"){e.preventDefault();setVol(vol+0.05)}
+  else if(e.key==="ArrowDown"||e.key==="ArrowLeft"){e.preventDefault();setVol(vol-0.05)}
+});
+var drag=null;
+knob.addEventListener("pointerdown",function(e){drag={y:e.clientY,v:vol};knob.setPointerCapture(e.pointerId)});
+knob.addEventListener("pointermove",function(e){if(drag) setVol(drag.v+(drag.y-e.clientY)*0.006)});
+knob.addEventListener("pointerup",function(){drag=null});
+knob.addEventListener("pointercancel",function(){drag=null});
+if(window.matchMedia&&window.matchMedia("(hover:none)").matches) $("hint").textContent="drag up or down";
+document.addEventListener("keydown",function(e){
+  var tag=e.target&&e.target.tagName;
+  if(tag==="BUTTON"||e.target===knob) return;
+  if(e.key===" "){e.preventDefault();$("play").click()}
+  else if(e.key==="ArrowRight") move(1); else if(e.key==="ArrowLeft") move(-1);
+});
+
+/* ---------- spectrogram ---------- */
+var sc=$("spec"),sx=sc.getContext("2d"),W=sc.width,H=sc.height,data=null,STEP=2;
+sx.fillStyle="#06100b"; sx.fillRect(0,0,W,H);
+(function draw(){
+  if(analyser&&playing){
+    if(!data) data=new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(data);
+    sx.drawImage(sc,-STEP,0);
+    sx.fillStyle="#06100b"; sx.fillRect(W-STEP,0,STEP,H);
+    var maxBin=Math.floor(6500/(ctx.sampleRate/analyser.fftSize)),y,v;
+    for(y=0;y<H;y++){
+      v=data[Math.floor((H-1-y)/H*maxBin)]/255;
+      if(v>0.1){sx.fillStyle="rgba(100,230,130,"+Math.min(1,Math.pow(v,1.5)*1.3).toFixed(2)+")"; sx.fillRect(W-STEP,y,STEP,1);}
+    }
+  }
+  requestAnimationFrame(draw);
+})();
+
+Object.keys(sp).forEach(function(k){sp[k].kind="synth"});
+showTrack(); renderDial(); setVol(vol); setPlayIcon();
+load(rIdx).then(function(){if(!playing){tIdx=0;showTrack()}});
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(renderDial);
+})();
+</script>
+</body>
+</html>
