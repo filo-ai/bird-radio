@@ -11,8 +11,7 @@ Steps
 4. Project > Settings > Environment Variables: add XC_KEY = your key (Production). Redeploy.
 5. Project > Settings > Domains: add bird-radio.flmno.com. Because flmno.com is already on Vercel,
    it should add the DNS record for you; if it asks for one, add a CNAME for "bird-radio" as shown.
-6. Open the site and press play. If recordings can't load, parks fall back to synthesized calls and the
-   screen says "No recordings found".
+6. Open the site and press play. If a park has no recordings yet, the screen says so.
 
 Update later by uploading a new index.html to the repo, same as the Wonderland Trail game.
 
