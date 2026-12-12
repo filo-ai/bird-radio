@@ -241,6 +241,8 @@ function toTrack(x){
     rec:x.rec||"unknown",lic:licName(x.lic)};
 }
 /* Curated Macaulay Library recordings (Cornell Lab of Ornithology), trimmed and hosted with this site in /audio. Each entry: species, recordist, place, ML number. */
+/* background noise is reduced in /audio-clean; add ?raw to the address to hear the untouched recordings from /audio */
+var AUD=/[?&]raw\b/.test(location.search)?"/audio/":"/audio-clean/";
 var curated={
  0:[
 ["Willow Ptarmigan", "Alice Z.", "Denali NP, Savage River Bridge", "641988672"],
@@ -363,7 +365,7 @@ var curated={
 ]
 };
 function mlTracks(i){
-  return (curated[i]||[]).map(function(c){return {kind:"real",id:"ML"+c[3],ml:c[3],file:"/audio/ML"+c[3]+".mp3",name:c[0],rec:c[1],loc:c[2],lic:"Macaulay Library"}});
+  return (curated[i]||[]).map(function(c){return {kind:"real",id:"ML"+c[3],ml:c[3],file:AUD+"ML"+c[3]+".mp3",name:c[0],rec:c[1],loc:c[2],lic:"Macaulay Library"}});
 }
 function shuffle(a){var i,j,t;for(i=a.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));t=a[i];a[i]=a[j];a[j]=t}return a}
 function load(i){
