@@ -648,5 +648,53 @@ load(rIdx).then(function(){if(!playing){tIdx=0;showTrack()}});
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(renderDial);
 })();
 </script>
+<script>
+/* Experimental: ?groovy — background gradient reacts to the bird sound */
+(function(){
+  if(!/[?&]groovy\b/.test(location.search)) return;
+  var css=document.createElement("style");
+  css.textContent="body.groovy{background:radial-gradient(ellipse at 50% 40%,#FF4A3D 0,#E0306A 55%,#9C2A8A 100%) fixed!important}"+
+  "#groove{position:fixed;inset:-20vmax;z-index:-1;pointer-events:none;filter:blur(60px);overflow:hidden}"+
+  "#groove i{position:absolute;width:95vmax;height:95vmax;border-radius:50%;left:50%;top:50%;margin:-47.5vmax 0 0 -47.5vmax;will-change:transform,background}"+
+  "#gdots{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.18) 1px,transparent 1.4px) 0 0/8px 8px}";
+  document.head.appendChild(css); document.body.classList.add("groovy");
+  var g=document.createElement("div"); g.id="groove";
+  for(var i=0;i<4;i++) g.appendChild(document.createElement("i"));
+  document.body.prepend(g); var d=document.createElement("div"); d.id="gdots"; document.body.prepend(d);
+  var B=g.children, buf=null, lvl=0, cen=0.35, pulse=0, prev=0, t0=performance.now();
+  var orbit=[[.30,.22,.00,.11],[.34,.26,2.1,.07],[.26,.30,4.2,.09],[.18,.16,1.0,.13]];
+  var P=[[255,95,31],[255,61,139],[255,181,46],[138,77,255],[25,194,176]];   // orange, hot pink, gold, violet, teal
+  function pal(x){x=((x%5)+5)%5; var i=Math.floor(x),f=x-i,a=P[i],b=P[(i+1)%5]; f=f*f*(3-2*f);
+    return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];}
+  function loop(now){
+    var t=(now-t0)/1000, target=0, tc=cen;
+    if(typeof analyser!=="undefined"&&analyser&&playing){
+      if(!buf) buf=new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(buf);
+      var hz=ctx.sampleRate/analyser.fftSize, lo=Math.floor(800/hz), hi=Math.floor(10000/hz), sum=0, wsum=0;
+      for(var k=lo;k<hi;k++){var v=buf[k]/255; v*=v; sum+=v; wsum+=v*k*hz;}
+      target=Math.min(1,Math.sqrt(sum/(hi-lo))*2.4);
+      if(sum>0.5) tc=Math.min(1,Math.max(0,(wsum/sum-1500)/6500));   // pitch 1.5–8 kHz -> 0..1
+      if(target>prev*1.35+0.06) pulse=1;                            // a new note = a little bloom
+      prev=prev*0.85+target*0.15;
+    }
+    lvl+=(target-lvl)*(target>lvl?0.18:0.05);
+    cen+=(tc-cen)*0.035;
+    pulse*=0.93;
+    var p=cen*4+t*0.03;                       // low songs sit at orange/pink, high songs slide to gold, violet, teal
+    for(var i=0;i<4;i++){
+      var o=orbit[i], a=o[2]+t*o[3]*(1+lvl*1.5);
+      var x=Math.cos(a)*o[0]*100, y=Math.sin(a*1.3)*o[1]*100;
+      var sc=0.8+lvl*0.4+pulse*0.14*(i%2?1:-0.6);
+      var c=pal(p+i*1.15), k=0.95+lvl*0.3+pulse*0.15;
+      var col="rgb("+[0,1,2].map(function(j){return Math.min(255,Math.round(c[j]*k))}).join(",")+")";
+      B[i].style.transform="translate("+x.toFixed(1)+"vmax,"+y.toFixed(1)+"vmax) scale("+sc.toFixed(3)+")";
+      B[i].style.background="radial-gradient(circle at 50% 50%,"+col+" 0,"+col+" 22%,"+col.replace("rgb","rgba").replace(")",",0)")+" 70%)";
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
 </body>
 </html>
