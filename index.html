@@ -67,7 +67,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;padding:0}
 .vl{font-size:.85rem;letter-spacing:.16em;color:var(--g);font-weight:600}
 .hint{font-size:.72rem;color:#9a9aa2;text-align:center;margin-top:-4px}
 @media(max-width:760px){
-  body{padding-top:90px}
+  body{padding-top:90px;padding-bottom:16px}
+  .stage{min-height:calc(100vh - 106px);min-height:calc(100dvh - 106px);display:flex;flex-direction:column}
+  .radio{flex:1;justify-content:space-between}
   .radio{padding:18px;gap:18px;border-radius:30px}
   .speaker{display:none}
   .screen{padding:18px 18px 16px}
