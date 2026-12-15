@@ -66,6 +66,39 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;padding:0}
 .knob i{position:absolute;left:50%;top:8px;width:5px;height:16px;margin-left:-2.5px;border-radius:3px;background:var(--org2);transform-origin:50% 25px}
 .vl{font-size:.85rem;letter-spacing:.16em;color:var(--g);font-weight:600}
 .hint{font-size:.72rem;color:#9a9aa2;text-align:center;margin-top:-4px}
+
+/* ---------- beta: AM/PM, game mode, drag-to-tune ---------- */
+.modes{display:none}
+.beta .modes{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin-top:-6px}
+.ampm{display:flex;background:#fff;border-radius:999px;padding:4px;box-shadow:0 4px 10px rgba(0,0,0,.1),0 1px 0 #fff inset}
+.ampm button{background:transparent}
+.ampm button,.gamebtn{padding:9px 18px;border-radius:999px;font-weight:600;letter-spacing:.14em;font-size:.82rem;color:var(--g);transition:background .25s,color .25s}
+.ampm button[aria-pressed="true"]{background:#111;color:#fff}
+.gamebtn{background:#fff;color:var(--ink);box-shadow:0 4px 10px rgba(0,0,0,.1),0 1px 0 #fff inset}
+.gamebtn[aria-pressed="true"]{background:var(--org);color:#fff;box-shadow:0 8px 18px rgba(255,95,31,.4)}
+.ampm button:focus-visible,.gamebtn:focus-visible,.choices button:focus-visible{outline:2px solid var(--org);outline-offset:3px}
+.beta .dial{touch-action:pan-y;cursor:grab}.beta .dial:active{cursor:grabbing}
+.reg.near{color:#4a4a52}
+.choices{order:4;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.choices[hidden]{display:none}
+.choices button{background:#1d1d1f;color:#fff;border-radius:14px;padding:11px 10px;font-size:.92rem;line-height:1.2;box-shadow:inset 0 0 0 1px #333;transition:background .2s,opacity .2s}
+.choices button:hover{background:#2a2a2d}
+.choices button.right{background:var(--org);box-shadow:none}
+.choices button.wrong{opacity:.45;text-decoration:line-through}
+.game .artist.hid{color:var(--org2)}
+@media(max-width:480px){.choices{grid-template-columns:1fr}}
+/* night */
+body.pm{background:radial-gradient(circle,rgba(255,255,255,.12) 1px,transparent 1.4px) 0 0/8px 8px,radial-gradient(ellipse at 50% 35%,#2D3788 0,#1B2058 55%,#0E1236 100%) fixed}
+.pm .radio{background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,0) 22%,rgba(0,0,0,0) 80%,rgba(0,0,0,.18)),conic-gradient(from 200deg at 50% 45%,#3A3E4C 0deg,#4B4F5E 45deg,#33363F 100deg,#464957 160deg,#383B47 215deg,#4D5161 275deg,#353844 325deg,#3A3E4C 360deg);box-shadow:0 40px 90px rgba(0,0,25,.6),0 1px 0 rgba(255,255,255,.18) inset,0 0 0 1px rgba(255,255,255,.07) inset}
+.pm .speaker{background:radial-gradient(circle,#F5C66B 2.6px,transparent 3.2px) 0 0/14px 14px,#2A2D37;box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
+.pm .dial{background:#F4E8CB;box-shadow:0 0 30px rgba(245,198,107,.4),inset 0 0 0 1px rgba(0,0,0,.08)}
+.pm .sq,.pm .nb,.pm .gamebtn,.pm .ampm{background:#2C2F3A;color:#EDEDF2;box-shadow:0 4px 10px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.08) inset}
+.pm .ampm button{color:#9DA3C2}.pm .ampm button[aria-pressed="true"]{background:#F4E8CB;color:#1B2058}
+.pm .gamebtn[aria-pressed="true"]{background:var(--org);color:#fff}
+.pm .lbl,.pm .vl{color:#9DA3C2}.pm .hint{color:#7B81A0}
+.pm .knob{box-shadow:0 0 0 5px #2C2F3A,0 8px 16px rgba(0,0,0,.4)}
+.pm .play{background:#EDEDF2;color:#111}.pm .play.on{background:var(--org);color:#fff}
+.pm .lab{color:#F5C66B}
 @media(max-width:760px){
   body{padding-top:90px;padding-bottom:16px}
   .stage{min-height:calc(100vh - 106px);min-height:calc(100dvh - 106px);display:flex;flex-direction:column}
@@ -99,6 +132,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;padding:0}
           <div class="count" id="count"></div>
         </div>
         <div class="prog" aria-hidden="true"><i id="prog"></i></div>
+        <div class="choices" id="choices" hidden></div>
       </section>
     </div>
 
@@ -109,6 +143,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;padding:0}
         <div class="needle" aria-hidden="true"></div>
       </div>
       <button class="sq" id="rnext" type="button" aria-label="Next region"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+
+    <div class="modes">
+      <div class="ampm" role="group" aria-label="Time of day"><button type="button" id="am" aria-pressed="true">AM</button><button type="button" id="pm" aria-pressed="false">PM</button></div>
+      <button type="button" class="gamebtn" id="game" aria-pressed="false">GAME MODE</button>
     </div>
 
     <div class="controls">
@@ -133,7 +172,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;padding:0}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var rnd=function(a,b){return a+Math.random()*(b-a)};
-var playing=false,vol=0.7,advTimer=null,cur=null,failStreak=0,token=0,src=null,ctx=null,master=null,comp=null,analyser=null,cache={};
+var playing=false,vol=0.7,advTimer=null,cur=null,failStreak=0,token=0,src=null,ctx=null,master=null,comp=null,analyser=null,cache={},tuneG=null,stG=null;
 
 /* Each station is a national park. box = lat_min,lon_min,lat_max,lon_max for the xeno-canto search. */
 var regions=[
@@ -160,7 +199,7 @@ function init(){
   comp=ctx.createDynamicsCompressor();
   comp.threshold.value=-22; comp.knee.value=18; comp.ratio.value=8; comp.attack.value=0.004; comp.release.value=0.2;
   analyser=ctx.createAnalyser(); analyser.fftSize=2048; analyser.smoothingTimeConstant=0.15;
-  comp.connect(master); master.connect(analyser); analyser.connect(ctx.destination);
+  tuneG=ctx.createGain(); comp.connect(tuneG); tuneG.connect(master); master.connect(analyser); analyser.connect(ctx.destination);
 }
 function levelGain(buf){
   /* loudness of the "active" part: the 90th percentile of 50 ms RMS windows, so silence and quiet hiss don't set the level */
@@ -492,11 +531,22 @@ function mlTracks(i){
   return (curated[i]||[]).map(function(c){return {kind:"real",id:"ML"+c[3],ml:c[3],file:AUD+"ML"+c[3]+".mp3",name:c[0],rec:c[1],loc:c[2],lic:"Macaulay Library"}});
 }
 function shuffle(a){var i,j,t;for(i=a.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));t=a[i];a[i]=a[j];a[j]=t}return a}
+var BETA=/[?&]beta\b/.test(location.search),night=false,game=false;
+/* night & dusk singers: owls, nightjars, loons, rails, and the thrushes and wrens that sing at dusk */
+var NIGHTW=/Owl|Poorwill|Nighthawk|whip|widow|Nightjar|Rail|Woodcock|Loon|Thrush|Robin|Wren|Veery|Mockingbird/;
+function key(i){return night?i+"pm":""+i}
 function load(i){
-  if(real[i]===undefined) real[i]=shuffle(mlTracks(i));
+  var k=key(i),all;
+  if(real[k]===undefined){
+    all=mlTracks(i);
+    if(night){
+      var a=all.filter(function(t){return NIGHTW.test(t.name)}),b=all.filter(function(t){return !NIGHTW.test(t.name)});
+      real[k]=shuffle(a).concat(a.length<3?shuffle(b):[]);
+    } else real[k]=shuffle(all);
+  }
   return Promise.resolve();
 }
-function list(){return real[rIdx]||[]}
+function list(){return real[key(rIdx)]||[]}
 function renderCredit(t,prefix){
   var cr=$("credit"),a;
   if(t.ml){
@@ -525,6 +575,8 @@ function showTrack(){
   $("range").textContent=cur.loc;
   img.hidden=true; box.className="spec";
   renderCredit(cur,"");
+  document.querySelector(".info .lab").textContent=game?"Game mode":(night?"Now playing · night":"Now playing");
+  if(game) gameRound(); else {$("choices").hidden=true; $("artist").classList.remove("hid")}
 }
 function move(dir){
   var n=list().length; if(!n) return; tIdx=(tIdx+dir+n)%n; showTrack(); startTrack(); blip(.07,.12);
@@ -541,16 +593,16 @@ function tuneFx(){
 }
 function setRegion(i){
   rIdx=(i+regions.length)%regions.length; tIdx=0; stopAll(true); renderDial();
-  document.documentElement.style.setProperty("--acc",accents[rIdx]); tuneFx(); blip(.35,.22);
+  document.documentElement.style.setProperty("--acc",accents[rIdx]); tuneFx(); if(BETA) staticBurst(.6); else blip(.35,.22);
   var my=rIdx;
   $("artist").textContent="Tuning"; $("range").textContent=""; $("credit").textContent="";
   load(my).then(function(){if(rIdx===my){showTrack();startTrack()}});
 }
-var track=$("track");
+var track=$("track"),lastDrag=0;
 regions.forEach(function(r,i){
   var b=document.createElement("button");
   b.type="button"; b.className="reg"; b.textContent=r.name; b.setAttribute("role","radio");
-  b.addEventListener("click",function(){setRegion(i)});
+  b.addEventListener("click",function(){if(Date.now()-lastDrag<350) return; setRegion(i)});
   track.appendChild(b);
 });
 function renderDial(){
@@ -636,14 +688,104 @@ for(gi=0;gi<COLS;gi++) grid.push(new Float32Array(ROWS));
     x=(c+.5)*cw;
     for(r=0;r<ROWS;r++){
       v=grid[c][r]; y=H-(r+.5)*ch;
-      if(v<.04){sx.fillStyle="rgba(255,255,255,.09)"; sx.beginPath(); sx.arc(x,y,1.3,0,6.2832); sx.fill(); continue}
-      sx.fillStyle=v>.6?"rgb(255,"+Math.round(150+v*90)+","+Math.round(70+v*60)+")":"rgba(255,122,61,"+(.35+v*.9).toFixed(2)+")";
+      if(v<.04){sx.fillStyle=night?"rgba(170,190,255,.09)":"rgba(255,255,255,.09)"; sx.beginPath(); sx.arc(x,y,1.3,0,6.2832); sx.fill(); continue}
+      if(night) sx.fillStyle=v>.6?"rgb("+Math.round(200+v*50)+","+Math.round(205+v*45)+",255)":"rgba(140,165,255,"+(.35+v*.9).toFixed(2)+")";
+      else sx.fillStyle=v>.6?"rgb(255,"+Math.round(150+v*90)+","+Math.round(70+v*60)+")":"rgba(255,122,61,"+(.35+v*.9).toFixed(2)+")";
       sx.beginPath(); sx.arc(x,y,1.4+v*(mx-1.4),0,6.2832); sx.fill();
     }
   }
   requestAnimationFrame(draw);
 })();
 
+
+/* ---------- beta: radio static, drag-to-tune, AM/PM, game mode ---------- */
+window.__br={get analyser(){return analyser},get playing(){return playing},get ctx(){return ctx}};
+function ensureStatic(){
+  if(stG||!ctx) return;
+  var n=ctx.sampleRate*2,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0),k,br=0;
+  for(k=0;k<n;k++){br=br*.55+(Math.random()*2-1)*.45; d[k]=br*.7+(Math.random()<.0007?(Math.random()*2-1)*1.4:0)}   /* hiss + crackle */
+  var s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),hp=ctx.createBiquadFilter();
+  s.buffer=b; s.loop=true; f.type="bandpass"; f.frequency.value=2400; f.Q.value=.45; hp.type="highpass"; hp.frequency.value=300;
+  stG=ctx.createGain(); stG.gain.value=0; s.connect(hp); hp.connect(f); f.connect(stG); stG.connect(master); s.start();
+}
+function setStatic(v,tc){
+  if(!ctx||!tuneG) return; ensureStatic(); var n=ctx.currentTime; tc=tc||.04;
+  stG.gain.setTargetAtTime(playing?v*.55:0,n,tc); tuneG.gain.setTargetAtTime(1-.92*v,n,tc);
+}
+function staticBurst(len){ if(!ctx||!playing) return; setStatic(1,.01); setTimeout(function(){setStatic(0,.18)},len*500); }
+
+/* drag the dial: static rises between stations, the nearest station locks in on release */
+var dialEl=$("dial"),dd=null;
+function centers(){return [].map.call(track.children,function(b){return b.offsetLeft+b.offsetWidth/2})}
+dialEl.addEventListener("pointerdown",function(e){
+  if(!BETA) return;
+  var m=/translateX\((-?[\d.]+)px/.exec(track.style.transform); dd={x:e.clientX,base:m?+m[1]:0,moved:false,id:e.pointerId,best:rIdx};
+});
+dialEl.addEventListener("pointermove",function(e){
+  if(!dd) return; var dx=e.clientX-dd.x,i;
+  if(!dd.moved){ if(Math.abs(dx)<6) return; dd.moved=true; try{dialEl.setPointerCapture(dd.id)}catch(er){} track.style.transition="none"; }
+  var cs=centers(),w=dialEl.clientWidth,tx=Math.max(w/2-cs[cs.length-1]-30,Math.min(w/2-cs[0]+30,dd.base+dx)),cx=w/2-tx,best=0,bd=1e9;
+  for(i=0;i<cs.length;i++){var dd2=Math.abs(cs[i]-cx); if(dd2<bd){bd=dd2;best=i}}
+  track.style.transform="translateX("+tx+"px)";
+  var nb=cs[best]-cx<0?Math.min(best+1,cs.length-1):Math.max(best-1,0),half=Math.max(30,Math.abs(cs[nb]-cs[best])/2);
+  var f=Math.min(1,bd/(half*.85)); f=f*f*(3-2*f); setStatic(f);
+  dd.best=best; for(i=0;i<track.children.length;i++) track.children[i].classList.toggle("near",i===best&&f<.3&&i!==rIdx);
+});
+function endDrag(){
+  if(!dd) return; var was=dd; dd=null; track.style.transition="";
+  [].forEach.call(track.children,function(b){b.classList.remove("near")});
+  if(!was.moved) return; lastDrag=Date.now(); setStatic(0,.12);
+  if(was.best!==rIdx) setRegion(was.best); else renderDial();
+}
+dialEl.addEventListener("pointerup",endDrag); dialEl.addEventListener("pointercancel",endDrag);
+
+/* AM / PM */
+function setNight(on){
+  if(night===on) return; night=on;
+  document.body.classList.toggle("pm",on); $("am").setAttribute("aria-pressed",!on); $("pm").setAttribute("aria-pressed",on);
+  tIdx=0; stopAll(true); tuneFx(); staticBurst(.7);
+  load(rIdx).then(function(){showTrack(); if(playing) startTrack()});
+}
+$("am").addEventListener("click",function(){setNight(false)});
+$("pm").addEventListener("click",function(){setNight(true)});
+
+/* game mode: hear the call, pick the bird */
+var score=0,tries=0,guessed=false,life={};
+try{life=JSON.parse(localStorage.getItem("birdradio-life")||"{}")||{}}catch(e){life={}}
+function lifeCount(){return Object.keys(life).length}
+function gameRound(){
+  guessed=false;
+  var art=$("artist"),box=$("choices"),here={},pool=[],k,i;
+  art.textContent="Who’s singing?"; art.classList.add("hid");
+  $("range").textContent=regions[rIdx].full+" · life list "+lifeCount();
+  $("count").textContent=score+" / "+tries;
+  list().forEach(function(t){if(t.name!==cur.name) here[t.name]=1});
+  pool=shuffle(Object.keys(here));
+  if(pool.length<2){for(k in curated) curated[k].forEach(function(c){if(c[0]!==cur.name&&pool.indexOf(c[0])<0) pool.push(c[0])}); pool=shuffle(pool)}
+  var opts=shuffle([cur.name,pool[0],pool[1]]);
+  box.innerHTML=""; box.hidden=false;
+  opts.forEach(function(nm){
+    var b=document.createElement("button"); b.type="button"; b.textContent=nm;
+    b.addEventListener("click",function(){guess(nm)}); box.appendChild(b);
+  });
+}
+function guess(nm){
+  if(guessed||!cur) return; guessed=true; tries++;
+  var ok=nm===cur.name;
+  if(ok){score++; life[cur.name]=1; try{localStorage.setItem("birdradio-life",JSON.stringify(life))}catch(e){}}
+  [].forEach.call($("choices").children,function(b){
+    if(b.textContent===cur.name) b.className="right"; else if(b.textContent===nm) b.className="wrong"; b.disabled=true;
+  });
+  var art=$("artist"); art.textContent=cur.name; art.classList.remove("hid");
+  $("range").textContent=(ok?"Nice ear! ":"It was this one. ")+cur.loc;
+  $("count").textContent=score+" / "+tries;
+  blip(.05,ok?.06:.1);
+}
+$("game").addEventListener("click",function(){
+  game=!game; this.setAttribute("aria-pressed",game); document.body.classList.toggle("game",game);
+  score=0; tries=0; if(cur) showTrack();
+});
+if(BETA) document.body.classList.add("beta");
 document.documentElement.style.setProperty("--acc",accents[rIdx]);
 showTrack(); renderDial(); setVol(vol); setPlayIcon();
 load(rIdx).then(function(){if(!playing){tIdx=0;showTrack()}});
@@ -670,7 +812,8 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(renderDial);
     return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];}
   function loop(now){
     var t=(now-t0)/1000, target=0, tc=cen;
-    if(typeof analyser!=="undefined"&&analyser&&playing){
+    var analyser=window.__br&&__br.analyser,ctx=window.__br&&__br.ctx;
+    if(analyser&&__br.playing){
       if(!buf) buf=new Uint8Array(analyser.frequencyBinCount);
       analyser.getByteFrequencyData(buf);
       var hz=ctx.sampleRate/analyser.fftSize, lo=Math.floor(800/hz), hi=Math.floor(10000/hz), sum=0, wsum=0;
