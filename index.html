@@ -27,7 +27,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;padding:0}
 .speaker{flex:0 0 30%;border-radius:28px;background:radial-gradient(circle,var(--org) 2.6px,transparent 3.2px) 0 0/14px 14px,#D9D9DD;box-shadow:inset 0 2px 6px rgba(0,0,0,.12),0 1px 0 #fff}
 .screen{position:relative;flex:1;min-width:0;background:#111;border-radius:28px;padding:26px 30px 22px;display:flex;flex-direction:column;gap:14px;color:#fff;overflow:hidden}
 .screen::before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;background:linear-gradient(160deg,rgba(255,255,255,.07),transparent 30%)}
-.info{order:1;display:grid;grid-template-columns:1fr auto;column-gap:16px;row-gap:4px;align-items:start;min-width:0}
+.info{order:1;display:grid;align-content:start;grid-template-columns:1fr auto;column-gap:16px;row-gap:4px;align-items:start;min-width:0}
 .lab{grid-column:1;font-size:.82rem;font-weight:500;letter-spacing:.16em;color:var(--org2);text-transform:uppercase}
 #lab2{display:none}
 .artist{grid-column:1;font-size:clamp(1.9rem,4.6vw,3.4rem);font-weight:500;letter-spacing:-.035em;line-height:1;overflow-wrap:break-word;min-width:0}
@@ -87,10 +87,22 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;padding:0}
 .choices button.wrong{opacity:.45;text-decoration:line-through}
 .game .artist.hid{color:var(--org2)}
 @media(max-width:480px){.choices{grid-template-columns:1fr}}
+
+/* AM <-> PM: crossfade instead of a hard switch */
+.radio,.speaker,.dial,.sq,.nb,.gamebtn,.ampm,.lbl,.vl,.hint,.knob,.lab{transition:background-color .9s ease,color .9s ease,box-shadow .9s ease}
+.screen .info,.screen .spec{transition:opacity .35s ease}
+.retune .screen .info,.retune .screen .spec{opacity:0}
+@media (prefers-reduced-motion:reduce){body::before,.radio::after,.speaker::after,.radio,.speaker,.dial,.sq,.nb,.gamebtn,.ampm,.lbl,.vl,.hint,.knob,.lab{transition:none}}
 /* night */
-body.pm{background:radial-gradient(circle,rgba(255,255,255,.12) 1px,transparent 1.4px) 0 0/8px 8px,radial-gradient(ellipse at 50% 35%,#2D3788 0,#1B2058 55%,#0E1236 100%) fixed}
-.pm .radio{background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,0) 22%,rgba(0,0,0,0) 80%,rgba(0,0,0,.18)),conic-gradient(from 200deg at 50% 45%,#3A3E4C 0deg,#4B4F5E 45deg,#33363F 100deg,#464957 160deg,#383B47 215deg,#4D5161 275deg,#353844 325deg,#3A3E4C 360deg);box-shadow:0 40px 90px rgba(0,0,25,.6),0 1px 0 rgba(255,255,255,.18) inset,0 0 0 1px rgba(255,255,255,.07) inset}
-.pm .speaker{background:radial-gradient(circle,#F5C66B 2.6px,transparent 3.2px) 0 0/14px 14px,#2A2D37;box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .9s ease;background:radial-gradient(circle,rgba(255,255,255,.12) 1px,transparent 1.4px) 0 0/8px 8px,radial-gradient(ellipse at 50% 35%,#2D3788 0,#1B2058 55%,#0E1236 100%)}
+body.pm::before{opacity:1}
+.radio::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;opacity:0;transition:opacity .9s ease;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,0) 22%,rgba(0,0,0,0) 80%,rgba(0,0,0,.18)),conic-gradient(from 200deg at 50% 45%,#3A3E4C 0deg,#4B4F5E 45deg,#33363F 100deg,#464957 160deg,#383B47 215deg,#4D5161 275deg,#353844 325deg,#3A3E4C 360deg)}
+.pm .radio::after{opacity:1}
+.pm .radio{box-shadow:0 40px 90px rgba(0,0,25,.6),0 1px 0 rgba(255,255,255,.18) inset,0 0 0 1px rgba(255,255,255,.07) inset}
+.speaker{position:relative;isolation:isolate}
+.speaker::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;opacity:0;transition:opacity .9s ease;background:radial-gradient(circle,#F5C66B 2.6px,transparent 3.2px) 0 0/14px 14px,#2A2D37}
+.pm .speaker::after{opacity:1}
+.pm .speaker{box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
 .pm .dial{background:#F4E8CB;box-shadow:0 0 30px rgba(245,198,107,.4),inset 0 0 0 1px rgba(0,0,0,.08)}
 .pm .sq,.pm .nb,.pm .gamebtn,.pm .ampm{background:#2C2F3A;color:#EDEDF2;box-shadow:0 4px 10px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.08) inset}
 .pm .ampm button{color:#9DA3C2}.pm .ampm button[aria-pressed="true"]{background:#F4E8CB;color:#1B2058}
@@ -107,6 +119,7 @@ body.pm{background:radial-gradient(circle,rgba(255,255,255,.12) 1px,transparent 
   .speaker{display:none}
   .screen{padding:18px 18px 16px}
   .artist{font-size:clamp(1.7rem,9vw,2.4rem)}
+  .artist,.range{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
   .reg{padding:0 22px;font-size:.95rem}.dial{height:84px}
   .controls{grid-template-columns:1fr;justify-items:center}
   .lbl{display:none}.volwrap{justify-self:center}
@@ -803,12 +816,33 @@ function endDrag(){
 }
 dialEl.addEventListener("pointerup",endDrag); dialEl.addEventListener("pointercancel",endDrag);
 
+
+/* keep the radio one size: reserve room for the longest bird name and place */
+function lockInfo(){
+  var info=document.querySelector(".info"); if(!info) return;
+  info.style.minHeight="";
+  if(matchMedia("(max-width:760px)").matches) return; /* phones: the radio already fills the screen at a fixed size */
+  var names=["Quiet night","No signal"],locs=["No night birds recorded here yet. Try another park."];
+  for(var r in curated) curated[r].forEach(function(t){names.push(t[0]);locs.push(t[2])});
+  regions.forEach(function(g){locs.push(g.full)});
+  var by=function(a){return a.slice().sort(function(x,y){return y.length-x.length}).slice(0,6)};
+  var probe=info.cloneNode(true); probe.removeAttribute("id");
+  probe.style.cssText="position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:"+info.getBoundingClientRect().width+"px";
+  info.parentNode.appendChild(probe);
+  var a=probe.querySelector(".artist"),g=probe.querySelector(".range"),h=0;
+  by(names).forEach(function(n){by(locs).forEach(function(l){a.textContent=n;g.textContent=l;h=Math.max(h,probe.getBoundingClientRect().height)})});
+  probe.remove();
+  info.style.minHeight=Math.ceil(h)+"px";
+}
+var lockT; addEventListener("resize",function(){clearTimeout(lockT);lockT=setTimeout(lockInfo,150)});
+lockInfo(); if(document.fonts) document.fonts.ready.then(lockInfo);
 /* AM / PM */
 function setNight(on){
   if(night===on) return; night=on;
   document.body.classList.toggle("pm",on); $("am").setAttribute("aria-pressed",!on); $("pm").setAttribute("aria-pressed",on);
   tIdx=0; stopAll(true); tuneFx(); staticBurst(.7);
-  load(rIdx).then(function(){showTrack(); if(playing) startTrack()});
+  document.body.classList.add("retune");
+  load(rIdx).then(function(){setTimeout(function(){showTrack(); document.body.classList.remove("retune"); if(playing) startTrack()},350)});
 }
 $("am").addEventListener("click",function(){setNight(false)});
 $("pm").addEventListener("click",function(){setNight(true)});
