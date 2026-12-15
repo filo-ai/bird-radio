@@ -114,6 +114,7 @@ body.pm{background:radial-gradient(circle,rgba(255,255,255,.12) 1px,transparent 
   .antenna{height:80px;top:-70px}
 }
 </style>
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
 </head>
 <body>
 <div class="stage">
@@ -216,7 +217,7 @@ function fetchBuf(t){
   var p=fetch(t.file&&t.ml?t.file:"/api/audio?id="+t.id)
     .then(function(r){if(!r.ok) throw new Error("status "+r.status);return r.arrayBuffer()})
     .then(function(ab){return new Promise(function(ok,no){ctx.decodeAudioData(ab,ok,no)})})
-    .then(function(buf){return {buf:buf,gain:levelGain(buf)}});
+    .then(function(buf){var o={buf:buf,gain:levelGain(buf)}; p.__g=o.gain; return o});
   cache[t.id]=p;
   p.catch(function(){delete cache[t.id]});
   return p;
@@ -234,8 +235,8 @@ function stopAll(soft){
     } else kill();
   }
 }
-function startTrack(){
-  stopAll(true);
+function startTrack(off){
+  off=off||0; stopAll(true);
   if(!playing||!cur||cur.kind!=="real") return;
   try{if(!ctx) init(); ctx.resume()}catch(e){$("credit").textContent="Audio is not available in this browser";playing=false;setPlayIcon();return}
   var my=token,t=cur,list0=list(),nxt=list0[(tIdx+1)%list0.length];
@@ -243,13 +244,14 @@ function startTrack(){
   fetchBuf(t).then(function(o){
     if(my!==token||!playing) return;
     failStreak=0;
-    var s=ctx.createBufferSource(),g=ctx.createGain(),fg=ctx.createGain(),dur=o.buf.duration,fi=Math.min(FADE,dur/3),n=ctx.currentTime;
+    if(off>=o.buf.duration-0.5) off=0;
+    var s=ctx.createBufferSource(),g=ctx.createGain(),fg=ctx.createGain(),dur=o.buf.duration-off,fi=Math.min(FADE,dur/3),n=ctx.currentTime;
     s.buffer=o.buf; g.gain.value=o.gain; s.connect(g); g.connect(fg); fg.connect(comp);
     fg.gain.setValueAtTime(0,n); fg.gain.linearRampToValueAtTime(1,n+fi);
     if(dur>FADE*4){fg.gain.setValueAtTime(1,n+dur-FADE); fg.gain.linearRampToValueAtTime(0,n+dur)}
     s.onended=function(){if(my===token&&playing) move(1)};
-    t0=n;tDur=dur;
-    src=s; fadeG=fg; s.start();
+    t0=n-off;tDur=o.buf.duration;
+    src=s; fadeG=fg; s.start(0,off);
     /* start the next recording while this one is fading out, so they overlap */
     if(dur>FADE*4) advTimer=setTimeout(function(){if(my===token&&playing) move(1)},(dur-FADE)*1000);
     renderCredit(t,"");
@@ -531,9 +533,9 @@ function mlTracks(i){
   return (curated[i]||[]).map(function(c){return {kind:"real",id:"ML"+c[3],ml:c[3],file:AUD+"ML"+c[3]+".mp3",name:c[0],rec:c[1],loc:c[2],lic:"Macaulay Library"}});
 }
 function shuffle(a){var i,j,t;for(i=a.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));t=a[i];a[i]=a[j];a[j]=t}return a}
-var BETA=/[?&]beta\b/.test(location.search),night=false,game=false;
-/* night & dusk singers: owls, nightjars, loons, rails, and the thrushes and wrens that sing at dusk */
-var NIGHTW=/Owl|Poorwill|Nighthawk|whip|widow|Nightjar|Rail|Woodcock|Loon|Thrush|Robin|Wren|Veery|Mockingbird/;
+var BETA=true,night=false,game=false;
+/* PM plays only birds that call at night: owls, nightjars, rails, woodcock, snipe, night-herons, loons, limpkins */
+var NIGHTW=/Owl|Poorwill|Nighthawk|whip|widow|Nightjar|Rail\b|Sora|Woodcock|Snipe|Night-Heron|Loon|Limpkin/;
 function key(i){return night?i+"pm":""+i}
 function load(i){
   var k=key(i),all;
@@ -541,7 +543,7 @@ function load(i){
     all=mlTracks(i);
     if(night){
       var a=all.filter(function(t){return NIGHTW.test(t.name)}),b=all.filter(function(t){return !NIGHTW.test(t.name)});
-      real[k]=shuffle(a).concat(a.length<3?shuffle(b):[]);
+      real[k]=shuffle(a);
     } else real[k]=shuffle(all);
   }
   return Promise.resolve();
@@ -561,6 +563,10 @@ function renderCredit(t,prefix){
 }
 function showTrack(){
   var l=list(),cr=$("credit"),box=$("specbox"),img=$("sono");
+  if(!l.length&&night){
+    cur=null; stopAll(true); $("artist").textContent="Quiet night"; $("range").textContent="No night birds recorded here yet. Try another park.";
+    $("count").textContent="00 / 00"; $("choices").hidden=true; cr.textContent=""; return;
+  }
   if(!l.length){
     cur=null; $("artist").textContent="No signal"; $("lab2").textContent="Park"; $("range").textContent=regions[rIdx].full;
     $("count").textContent="00 / 00"; img.hidden=true; box.className="spec"; cr.textContent="No recordings found for this park yet";
@@ -577,9 +583,12 @@ function showTrack(){
   renderCredit(cur,"");
   document.querySelector(".info .lab").textContent=game?"Game mode":(night?"Now playing · night":"Now playing");
   if(game) gameRound(); else {$("choices").hidden=true; $("artist").classList.remove("hid")}
+  setMeta();
 }
 function move(dir){
-  var n=list().length; if(!n) return; tIdx=(tIdx+dir+n)%n; showTrack(); startTrack(); blip(.07,.12);
+  var n=list().length; if(!n) return; tIdx=(tIdx+dir+n)%n; showTrack();
+  if(bgMode){ if(playing) playBg(0); return }
+  startTrack(); blip(.07,.12);
 }
 function blip(len,vol0){
   if(!ctx||!master||!playing) return;
@@ -618,8 +627,11 @@ function setPlayIcon(){
   $("picon").innerHTML=playing?'<path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/>':'<path d="M7 4.5v15l13-7.5z"/>';
   $("play").className="play"+(playing?" on":"");
   $("play").setAttribute("aria-label",playing?"Pause":"Play");
+  setState();
 }
 $("play").addEventListener("click",function(){
+  unlockBg();
+  if(bgMode){ playing=!playing; if(playing) bg.play().catch(function(){}); else bg.pause(); setPlayIcon(); setState(); return }
   if(!playing){
     playing=true; failStreak=0; startTrack();
   } else {
@@ -698,8 +710,60 @@ for(gi=0;gi<COLS;gi++) grid.push(new Float32Array(ROWS));
 })();
 
 
+
+/* ---------- keep playing with the screen locked or the browser in the background ----------
+   Phones pause the Web Audio engine when a page is hidden, but keep a plain <audio> element going.
+   So when the page hides we hand the current bird to an <audio> element at the same spot, let it
+   step through the station on its own, and hand back to the full engine when the page returns. */
+var bg=new Audio(),bgMode=false,bgUnlocked=false,MOBILE=window.matchMedia&&matchMedia("(pointer:coarse)").matches;
+bg.preload="auto"; bg.setAttribute("playsinline",""); bg.setAttribute("webkit-playsinline","");
+try{if(navigator.audioSession) navigator.audioSession.type="playback"}catch(e){}
+function unlockBg(){
+  if(bgUnlocked||!cur) return; bgUnlocked=true;
+  bg.src=cur.file; bg.muted=true;
+  var p=bg.play(); if(p&&p.then) p.then(function(){if(!bgMode){bg.pause();bg.muted=false}}).catch(function(){bgUnlocked=false;bg.muted=false}); else bg.muted=false;
+}
+function bgVol(t){
+  var g=1; if(cache[t.id]&&cache[t.id].__g) g=cache[t.id].__g;
+  return Math.max(0,Math.min(1,vol*Math.min(1,0.35*g+0.25)));
+}
+function playBg(pos){
+  if(!cur) return; var t=cur;
+  bg.muted=false; bg.src=t.file; try{bg.volume=bgVol(t)}catch(e){}
+  if(pos>0.5) bg.addEventListener("loadedmetadata",function seek(){bg.removeEventListener("loadedmetadata",seek); try{if(pos<bg.duration-1) bg.currentTime=pos}catch(e){}});
+  bg.play().catch(function(){}); setMeta(); setState();
+}
+bg.addEventListener("ended",function(){ if(bgMode&&playing) move(1) });
+bg.addEventListener("error",function(){ if(bgMode&&playing) setTimeout(function(){move(1)},400) });
+function enterBg(){
+  if(bgMode||!playing||!cur||!bgUnlocked||!MOBILE) return;
+  var pos=ctx?Math.max(0,ctx.currentTime-t0):0;
+  stopAll(); bgMode=true; playBg(pos);
+}
+function exitBg(){
+  if(!bgMode) return; bgMode=false;
+  var pos=bg.currentTime||0; bg.pause();
+  if(playing&&cur){ try{ctx&&ctx.resume()}catch(e){} startTrack(pos) }
+}
+document.addEventListener("visibilitychange",function(){ if(document.hidden) enterBg(); else exitBg() });
+window.addEventListener("pagehide",enterBg);
+
+/* lock-screen / headphone controls */
+function setMeta(){
+  if(!("mediaSession" in navigator)||!cur) return;
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:game?"Who’s singing?":cur.name,artist:game?regions[rIdx].full:cur.loc,album:"Bird Radio"+(night?" · Night":""),
+    artwork:[{src:"/icon-512.png",sizes:"512x512",type:"image/png"},{src:"/icon-192.png",sizes:"192x192",type:"image/png"}]})}catch(e){}
+}
+function setState(){ if("mediaSession" in navigator) try{navigator.mediaSession.playbackState=playing?"playing":"paused"}catch(e){} }
+if("mediaSession" in navigator){
+  var ms=navigator.mediaSession,h=function(a,f){try{ms.setActionHandler(a,f)}catch(e){}};
+  h("play",function(){if(!playing) $("play").click()});
+  h("pause",function(){if(playing) $("play").click()});
+  h("nexttrack",function(){move(1)});
+  h("previoustrack",function(){move(-1)});
+}
 /* ---------- beta: radio static, drag-to-tune, AM/PM, game mode ---------- */
-window.__br={get analyser(){return analyser},get playing(){return playing},get ctx(){return ctx}};
+window.__br={get analyser(){return analyser},get playing(){return playing},get ctx(){return ctx},get bg(){return bg},get bgMode(){return bgMode},get cur(){return cur}};
 function ensureStatic(){
   if(stG||!ctx) return;
   var n=ctx.sampleRate*2,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0),k,br=0;
