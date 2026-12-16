@@ -9,6 +9,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:"Px Grotesk";src:url(/fonts/PxGrotesk-Regular.woff2) format("woff2"),url(/fonts/PxGrotesk-Regular.woff) format("woff");font-weight:400;font-style:normal;font-display:swap}
+:root{--px:"Px Grotesk",var(--sans)}
+.screen,.screen button,.reg{font-family:var(--px)!important;font-weight:400!important}
+.artist{letter-spacing:-.01em}
+
 /* Light aluminium radio on an orange page: black screen with a dot spectrogram, ruler dial, speaker disc. */
 :root{--org:#FF5F1F;--org2:#FF7A3D;--cream:#FFC56E;--ink:#111;--g:#86868e;--sans:"Inter Tight",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
