@@ -699,7 +699,7 @@ function showTrack(){
   $("artist").textContent=cur.name;
   $("count").textContent=("0"+(tIdx+1)).slice(-2)+" / "+("0"+l.length).slice(-2);
   $("lab2").textContent="Loc";
-  $("range").textContent=cur.loc;
+  $("range").textContent=regions[rIdx].full;
   img.hidden=true; box.className="spec";
   renderCredit(cur,"");
   document.querySelector(".info .lab").textContent=game?"Game mode":(night?"Now playing · night":"Now playing");
@@ -873,7 +873,7 @@ window.addEventListener("pagehide",enterBg);
 /* lock-screen / headphone controls */
 function setMeta(){
   if(!("mediaSession" in navigator)||!cur) return;
-  try{navigator.mediaSession.metadata=new MediaMetadata({title:game?"Who’s singing?":cur.name,artist:game?regions[rIdx].full:cur.loc,album:"Bird Radio"+(night?" · Night":""),
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:game?"Who’s singing?":cur.name,artist:regions[rIdx].full,album:"Bird Radio"+(night?" · Night":""),
     artwork:[{src:"/icon-512.png",sizes:"512x512",type:"image/png"},{src:"/icon-192.png",sizes:"192x192",type:"image/png"}]})}catch(e){}
 }
 function setState(){ if("mediaSession" in navigator) try{navigator.mediaSession.playbackState=playing?"playing":"paused"}catch(e){} }
@@ -1017,7 +1017,7 @@ function guess(nm){
     if(b.textContent===cur.name) b.className="right"; else if(b.textContent===nm) b.className="wrong"; b.disabled=true;
   });
   var art=$("artist"); art.textContent=cur.name; art.classList.remove("hid");
-  $("range").textContent=(ok?"Nice ear! ":"It was this one. ")+cur.loc;
+  $("range").textContent=ok?"Nice ear!":"It was this one.";
   $("count").textContent=score+" / "+tries;
   blip(.05,ok?.06:.1);
 }
