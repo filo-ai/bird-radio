@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><script>if(/[?&]px\b/.test(location.search))document.documentElement.classList.add("pxall")</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bird Radio</title>
@@ -11,6 +11,8 @@
 <style>
 @font-face{font-family:"Px Grotesk";src:url(/fonts/PxGrotesk-Regular.woff2) format("woff2"),url(/fonts/PxGrotesk-Regular.woff) format("woff");font-weight:400;font-style:normal;font-display:swap}
 :root{--px:"Px Grotesk",var(--sans)}
+.pxall body,.pxall button,.pxall .lbl,.pxall .vl,.pxall .hint,.pxall .story,.pxall .story *{font-family:var(--px)!important;font-weight:400!important}
+.pxall .infobtn{font-style:normal!important}
 .screen,.screen button,.reg{font-family:var(--px)!important;font-weight:400!important}
 .artist{letter-spacing:-.01em}
 
