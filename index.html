@@ -115,6 +115,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;padding:0}
 .story .mail{display:inline-block;padding:13px 22px;border-radius:999px;background:var(--org);color:#fff!important;text-decoration:none!important;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;font-family:var(--px)!important;box-shadow:0 8px 18px rgba(255,95,31,.35);transition:transform .15s,box-shadow .15s}
 .story .mail:hover{transform:translateY(-1px);box-shadow:0 12px 24px rgba(255,95,31,.45)}
 .story .mail:focus-visible{outline:2px solid var(--org);outline-offset:3px}
+.story .rule{border:0;border-top:1px solid rgba(0,0,0,.14);margin:28px 0 24px}
+.pm .story .rule{border-top-color:rgba(255,255,255,.16)}
+.story p.credit{margin:0 0 18px;font-family:var(--px)!important;font-size:.78rem;line-height:1.7;letter-spacing:.12em;text-transform:uppercase;color:#8a8a90}
+.pm .story p.credit{color:#8C92B0}
+.story p.credit a{color:inherit}
+.story .cta{margin-bottom:0}
 .story::backdrop{background:rgba(20,8,0,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .story[open]{animation:storyIn .35s cubic-bezier(.2,.8,.2,1)}
 .story[open]::backdrop{animation:fadeIn .35s ease}
@@ -125,7 +131,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;padding:0}
 .story .sub{margin:8px 0 26px;font-size:.82rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--org)}
 .story p{margin:0 0 1em;font-size:1.02rem;line-height:1.6}
 .story a{color:var(--org);text-underline-offset:3px}
-.story .x{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#111;box-shadow:0 4px 10px rgba(0,0,0,.1);font-size:1.3rem;line-height:1}
+.story .x{position:absolute;z-index:5;top:14px;right:14px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#111;box-shadow:0 4px 10px rgba(0,0,0,.1);font-size:1.3rem;line-height:1}
 .story .x:focus-visible,.infobtn:focus-visible{outline:2px solid var(--org);outline-offset:3px}
 .pm .story{background:#22263A;color:#E8E9F2;box-shadow:0 40px 90px rgba(0,0,25,.7)}
 .pm .story .sub,.pm .story a{color:#F5C66B}
@@ -239,9 +245,11 @@ html.night body{background:radial-gradient(circle,rgba(255,255,255,.12) 1px,tran
       <p>My days were spent in a glass office, connected to other glass buildings by the skyways, enclosed bridges that keep downtown workers out of the biting cold. It was architecturally stunning and completely sealed off from the outdoors. It was also deadly. One day I heard a bird hit the window by my desk. Another day I found one on the ground below the glass. That one stayed with me.</p>
       <p>The turn came, of all places, over a Charley Harper bird puzzle. Piece by piece, his birds filled the table: perched on planted shrubs, tucked into street trees boxed in by concrete. That's when it clicked. Birds are everywhere, even in cities. I'd stopped listening. National parks, I realized, aren't the only place nature lives. They're where we learn to pay attention, and that lesson is supposed to come home with us. Even downtown, there's plenty of nature, sometimes confined to a pot or growing from a crack in the sidewalk.</p>
       <p>So I made a radio for the days I'm far from the outdoors and still want to feel immersed. Ten national parks, west to east. Turn the dial. Tune in. Enjoy.</p>
+      <hr class="rule">
       <p>Got recordings of your own? Help me build out the radio.</p>
       <p class="cta"><a class="mail" href="mailto:hello@flmno.com?subject=Bird%20Radio%20recordings">Send them my way</a></p>
-      <p>I designed and coded Bird Radio (<a href="https://www.flmno.com/projects/bird-radio/" target="_blank" rel="noopener">flmno.com</a>). The songs and calls are my own recordings and recordings from friends, made with the Merlin app in parks across the U.S.</p>
+      <hr class="rule">
+      <p class="credit">I designed and coded Bird Radio (<a href="https://www.flmno.com/projects/bird-radio/" target="_blank" rel="noopener">flmno.com</a>). The songs and calls are my own recordings and recordings from friends, made with the Merlin app in parks across the U.S.</p>
     </div>
   </dialog>
   <div id="credit" hidden></div>
