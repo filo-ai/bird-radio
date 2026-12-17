@@ -110,6 +110,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;padding:0}
 /* story: the little "i" button and its card */
 .infobtn{width:38px;height:38px;padding:0;display:grid;place-items:center;letter-spacing:0;font:italic 600 1.05rem/1 Georgia,"Times New Roman",serif}
 .story{border:0;padding:0;width:min(640px,calc(100vw - 32px));max-height:min(82vh,820px);border-radius:28px;background:#F6F5F2;color:#1a1a1a;box-shadow:0 40px 90px rgba(80,20,0,.45);overflow:hidden}
+.story .hero{display:block;width:calc(100% + 2*var(--sp,0px));aspect-ratio:1;height:auto;border-radius:18px;margin:0 0 22px;background:#3A40CE}
+.story .cta{margin-top:18px}
+.story .mail{display:inline-block;padding:13px 22px;border-radius:999px;background:var(--org);color:#fff!important;text-decoration:none!important;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;font-family:var(--px)!important;box-shadow:0 8px 18px rgba(255,95,31,.35);transition:transform .15s,box-shadow .15s}
+.story .mail:hover{transform:translateY(-1px);box-shadow:0 12px 24px rgba(255,95,31,.45)}
+.story .mail:focus-visible{outline:2px solid var(--org);outline-offset:3px}
 .story::backdrop{background:rgba(20,8,0,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .story[open]{animation:storyIn .35s cubic-bezier(.2,.8,.2,1)}
 .story[open]::backdrop{animation:fadeIn .35s ease}
@@ -219,6 +224,7 @@ html.night body{background:radial-gradient(circle,rgba(255,255,255,.12) 1px,tran
   <dialog class="story" id="story" aria-labelledby="storyh">
     <button type="button" class="x" id="storyx" aria-label="Close">&times;</button>
     <div class="sc">
+      <img class="hero" src="/img/bird-flight.gif" width="540" height="540" alt="A dot-matrix hawk flapping its wings in a blue sky">
       <h2 id="storyh">Birds of a Frequency</h2>
       <div class="sub">From car alarms to a radio dial</div>
       <p>I didn't set out to become a birder. I was walking through Silver Lake with my boyfriend, Troy, at l'heure bleue, slightly maladroit from cocktails, when a car alarm went off. Then another. Then a third, each a different make and model of panic.</p>
@@ -232,7 +238,8 @@ html.night body{background:radial-gradient(circle,rgba(255,255,255,.12) 1px,tran
       <p>My days were spent in a glass office, connected to other glass buildings by the skyways, enclosed bridges that keep downtown workers out of the biting cold. It was architecturally stunning and completely sealed off from the outdoors. It was also deadly. One day I heard a bird hit the window by my desk. Another day I found one on the ground below the glass. That one stayed with me.</p>
       <p>The turn came, of all places, over a Charley Harper bird puzzle. Piece by piece, his birds filled the table: perched on planted shrubs, tucked into street trees boxed in by concrete. That's when it clicked. Birds are everywhere, even in cities. I'd stopped listening. National parks, I realized, aren't the only place nature lives. They're where we learn to pay attention, and that lesson is supposed to come home with us. Even downtown, there's plenty of nature, sometimes confined to a pot or growing from a crack in the sidewalk.</p>
       <p>So I made a radio for the days I'm far from the outdoors and still want to feel immersed. Ten national parks, west to east. Turn the dial. Tune in. Enjoy.</p>
-      <p>Got recordings of your own? Help me build out the radio. Send them my way!</p>
+      <p>Got recordings of your own? Help me build out the radio.</p>
+      <p class="cta"><a class="mail" href="mailto:hello@flmno.com?subject=Bird%20Radio%20recordings">Send them my way</a></p>
       <p>I designed and coded Bird Radio (<a href="https://www.flmno.com/projects/bird-radio/" target="_blank" rel="noopener">flmno.com</a>). The songs and calls are my own recordings and recordings from friends, made with the Merlin app in parks across the U.S.</p>
     </div>
   </dialog>
