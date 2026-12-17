@@ -24,7 +24,7 @@ body,button,.lbl,.vl,.hint,.story h2,.story .sub,.story .x{font-family:var(--px)
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
 body{font:16px/1.4 var(--sans);color:var(--ink);padding:110px 16px 56px;min-height:100vh;
-  background:radial-gradient(circle,rgba(255,255,255,.2) 1px,transparent 1.4px) 0 0/8px 8px,radial-gradient(ellipse at 50% 40%,#FF6A26 0,#FF5F1F 55%,#F05414 100%) fixed}
+  background:radial-gradient(ellipse at 50% 40%,#FF6A26 0,#FF5F1F 55%,#F05414 100%) fixed}
 button{font:inherit;color:inherit;cursor:pointer;border:0;padding:0}
 .stage{position:relative;max-width:1000px;margin:0 auto}
 .antenna{position:absolute;top:-96px;right:8%;width:3px;height:110px;background:#fff;border-radius:2px;transform:rotate(3deg);transform-origin:bottom center}
@@ -140,11 +140,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;padding:0}
 @media(max-width:760px){.story .sc{padding:30px 24px 26px}.story p{font-size:1rem}
   .beta .modes{flex-wrap:nowrap;gap:8px}.ampm button,.gamebtn{padding:9px 13px;letter-spacing:.1em}.infobtn{flex:0 0 38px;padding:0}}
 /* night */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .9s ease;background:radial-gradient(circle,rgba(255,255,255,.12) 1px,transparent 1.4px) 0 0/8px 8px,radial-gradient(ellipse at 50% 35%,#2D3788 0,#1B2058 55%,#0E1236 100%)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .9s ease;background:radial-gradient(ellipse at 50% 35%,#2D3788 0,#1B2058 55%,#0E1236 100%)}
 body.pm::before{opacity:1}
 html{background:#F05414}
 html.night{background:#0E1236}
-html.night body{background:radial-gradient(circle,rgba(255,255,255,.12) 1px,transparent 1.4px) 0 0/8px 8px,radial-gradient(ellipse at 50% 35%,#2D3788 0,#1B2058 55%,#0E1236 100%) fixed}
+html.night body{background:radial-gradient(ellipse at 50% 35%,#2D3788 0,#1B2058 55%,#0E1236 100%) fixed}
 .radio::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;opacity:0;transition:opacity .9s ease;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,0) 22%,rgba(0,0,0,0) 80%,rgba(0,0,0,.18)),conic-gradient(from 200deg at 50% 45%,#3A3E4C 0deg,#4B4F5E 45deg,#33363F 100deg,#464957 160deg,#383B47 215deg,#4D5161 275deg,#353844 325deg,#3A3E4C 360deg)}
 .pm .radio::after{opacity:1}
 .pm .radio{box-shadow:0 40px 90px rgba(0,0,25,.6),0 1px 0 rgba(255,255,255,.18) inset,0 0 0 1px rgba(255,255,255,.07) inset}
@@ -176,6 +176,16 @@ html.night body{background:radial-gradient(circle,rgba(255,255,255,.12) 1px,tran
   .antenna{height:80px;top:-70px}
 }
 @media(max-height:500px) and (min-width:481px){body{padding:44px 12px 10px}.antenna{height:60px;top:-52px}}
+
+/* PM: night blue and yellow only */
+body.pm{--org:#F5C66B;--org2:#F5C66B;--cream:#F5C66B}
+.pm .play.on{color:#141A48}
+.pm .gamebtn[aria-pressed="true"]{color:#141A48;box-shadow:0 8px 18px rgba(245,198,107,.35)}
+.pm .story .mail{color:#141A48!important;box-shadow:0 8px 18px rgba(245,198,107,.3)}
+.pm .prog i{box-shadow:0 0 10px rgba(245,198,107,.6)}
+.pm .reg[aria-checked="true"],.pm .reg[aria-checked="true"]:hover{color:#1B2058}
+.pm .needle{background:#1B2058;box-shadow:none}
+.pm .choices button.right{color:#141A48}
 </style>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"><link rel="alternate icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/icon-192.png">
 </head>
