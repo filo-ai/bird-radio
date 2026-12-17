@@ -154,9 +154,9 @@ html.night body{background:radial-gradient(circle,rgba(255,255,255,.12) 1px,tran
 .pm .knob::before{background:#2C2F3A;box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}.pm .knob i{background:#EDEDF2;box-shadow:0 5px 12px rgba(0,0,0,.45)}
 .pm .play{background:#EDEDF2;color:#111}.pm .play.on{background:var(--org);color:#fff}
 .pm .lab{color:#F5C66B}
-@media(max-width:760px){
+@media(max-width:760px) and (min-height:501px),(max-width:480px){
   body{padding-top:90px;padding-bottom:16px}
-  .stage{min-height:calc(100vh - 106px);min-height:calc(100dvh - 106px);display:flex;flex-direction:column}
+  .stage{--z:1;min-height:calc((100vh - 106px) / var(--z));min-height:calc((100dvh - 106px) / var(--z));display:flex;flex-direction:column}
   .radio{flex:1;justify-content:space-between}
   .radio{padding:18px;gap:18px;border-radius:30px}
   .speaker{display:none}
@@ -169,6 +169,7 @@ html.night body{background:radial-gradient(circle,rgba(255,255,255,.12) 1px,tran
   .play{width:80px;height:80px}.nb{width:54px;height:54px}.transport{gap:16px}
   .antenna{height:80px;top:-70px}
 }
+@media(max-height:500px) and (min-width:481px){body{padding:44px 12px 10px}.antenna{height:60px;top:-52px}}
 </style>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"><link rel="alternate icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/icon-192.png">
 </head>
@@ -842,6 +843,29 @@ if("mediaSession" in navigator){
   h("previoustrack",function(){move(-1)});
 }
 /* ---------- beta: radio static, drag-to-tune, AM/PM, game mode ---------- */
+
+/* scale the whole radio down so it always fits the screen without scrolling */
+(function(){
+  var st=document.querySelector(".stage"),bd=document.body;
+  function fit(){
+    st.style.zoom=""; st.style.setProperty("--z","1");
+    var cs=getComputedStyle(bd),pad=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);
+    var vh=window.visualViewport?visualViewport.height:innerHeight;
+    var need=st.getBoundingClientRect().height, room=vh-pad;
+    var z=need>room?Math.max(.35,room/need):1;
+    for(var k=0;k<4&&z<1;k++){
+      st.style.zoom=z; st.style.setProperty("--z",z);
+      var over=document.documentElement.scrollHeight-vh;
+      if(over<=1) break;
+      z=Math.max(.35,z*(vh-pad)/(vh-pad+over));
+    }
+  }
+  addEventListener("resize",fit); if(window.visualViewport) visualViewport.addEventListener("resize",fit);
+  addEventListener("orientationchange",function(){setTimeout(fit,200)});
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit);
+  fit(); setTimeout(fit,300);
+  window.__fit=fit;
+})();
 window.__br={get analyser(){return analyser},get playing(){return playing},get ctx(){return ctx},get bg(){return bg},get bgMode(){return bgMode},get cur(){return cur}};
 function ensureStatic(){
   if(stG||!ctx) return;
