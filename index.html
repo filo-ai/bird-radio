@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" id="themec" content="#FF5F1F">
 <title>Bird Radio</title>
 <meta name="claude:search" content="A retro tabletop radio with an antenna and a green CRT-style screen that shows the bird species playing and the national park it belongs to, plus the recording's sonogram. Turn the dial between ten US national parks (Acadia, Yellowstone, Mount Rainier, Denali and more), skip birds, pause, and scroll over the knob for volume. Plays real field recordings from xeno-canto. Also known as a nature sound tuner or birdsong radio.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -130,6 +131,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;padding:0}
 /* night */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .9s ease;background:radial-gradient(circle,rgba(255,255,255,.12) 1px,transparent 1.4px) 0 0/8px 8px,radial-gradient(ellipse at 50% 35%,#2D3788 0,#1B2058 55%,#0E1236 100%)}
 body.pm::before{opacity:1}
+html{background:#F05414}
+html.night{background:#0E1236}
+html.night body{background:radial-gradient(circle,rgba(255,255,255,.12) 1px,transparent 1.4px) 0 0/8px 8px,radial-gradient(ellipse at 50% 35%,#2D3788 0,#1B2058 55%,#0E1236 100%) fixed}
 .radio::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;opacity:0;transition:opacity .9s ease;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,0) 22%,rgba(0,0,0,0) 80%,rgba(0,0,0,.18)),conic-gradient(from 200deg at 50% 45%,#3A3E4C 0deg,#4B4F5E 45deg,#33363F 100deg,#464957 160deg,#383B47 215deg,#4D5161 275deg,#353844 325deg,#3A3E4C 360deg)}
 .pm .radio::after{opacity:1}
 .pm .radio{box-shadow:0 40px 90px rgba(0,0,25,.6),0 1px 0 rgba(255,255,255,.18) inset,0 0 0 1px rgba(255,255,255,.07) inset}
@@ -901,7 +905,10 @@ lockInfo(); if(document.fonts) document.fonts.ready.then(lockInfo);
 /* AM / PM */
 function setNight(on){
   if(night===on) return; night=on;
-  document.body.classList.toggle("pm",on); $("am").setAttribute("aria-pressed",!on); $("pm").setAttribute("aria-pressed",on);
+  document.body.classList.toggle("pm",on);
+  clearTimeout(window.__nt); var root=document.documentElement,tc=$("themec");
+  if(on) window.__nt=setTimeout(function(){root.classList.add("night"); tc.setAttribute("content","#141A48")},950);
+  else {root.classList.remove("night"); tc.setAttribute("content","#FF5F1F")} $("am").setAttribute("aria-pressed",!on); $("pm").setAttribute("aria-pressed",on);
   tIdx=0; stopAll(true); tuneFx(); staticBurst(.7);
   document.body.classList.add("retune");
   load(rIdx).then(function(){setTimeout(function(){showTrack(); document.body.classList.remove("retune"); if(playing) startTrack()},350)});
